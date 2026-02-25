@@ -1,0 +1,25 @@
+# ── Core ──────────────────────────────────────────────────────────────────────
+# Headless OpenCV — no GUI, no GTK, minimal system deps
+opencv-python-headless==4.10.*
+
+# Async WebSocket server
+websockets==13.*
+
+# Numpy (pulled in by opencv, pinned for reproducibility)
+numpy>=1.26,<3
+
+# ── Monitoring UI (FastAPI on port 8080) ───────────────────────────────────────
+fastapi>=0.115
+uvicorn[standard]>=0.30
+
+# ── Optional / future ─────────────────────────────────────────────────────────
+# Uncomment to add OCR detection:
+#   easyocr==1.*            # GPU-capable, good accuracy
+#   pytesseract==0.3.*      # Lighter Tesseract wrapper (needs tesseract binary)
+
+# Uncomment for Prometheus metrics endpoint:
+#   prometheus-client==0.21.*
+
+# ── Dev / testing (not installed in Docker image) ─────────────────────────────
+# pytest==8.*
+# pytest-asyncio==0.24.*
