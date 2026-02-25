@@ -1,7 +1,23 @@
+# Secrets
+.env
+agent/.env
+
+# Build output
+agent/bin/
+agent/obj/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Logs
+service/logs/*.log
+
 # IDE
 .vscode/
 .idea/
+*.user
 
-# OS
-Thumbs.db
-.DS_Store
+# Docker
+*.tar
