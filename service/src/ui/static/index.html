@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MHWilds Monitor</title>
+  <style>
+    :root {
+      --bg:       #0d1117;
+      --surface:  #161b22;
+      --surface2: #1c2128;
+      --border:   #30363d;
+      --text:     #c9d1d9;
+      --muted:    #8b949e;
+      --accent:   #58a6ff;
+      --green:    #3fb950;
+      --orange:   #d29922;
+      --red:      #f85149;
+      --purple:   #bc8cff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, 'Cascadia Code', 'Courier New', monospace;
+      font-size: 13px;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-shrink: 0;
+      height: 46px;
+    }
+    header h1 { font-size: 14px; color: var(--accent); white-space: nowrap; margin-right: 4px; }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+    }
+    .badge.online  { background: #0d2818; color: var(--green);  border: 1px solid #1a4a28; }
+    .badge.paused  { background: #2d2000; color: var(--orange); border: 1px solid #5a4000; }
+    .badge.rec     { background: #2d0a0a; color: var(--red);    border: 1px solid #5a1010; animation: blink 1s step-end infinite; }
+    .badge.offline { background: #2d0a0a; color: var(--red);    border: 1px solid #5a1010; }
+    .badge.pipeline-badge { background: #071a0d; color: var(--green);  border: 1px solid #1a4a28; }
+    .badge.loop-badge     { background: #1a0f2d; color: var(--purple); border: 1px solid #3a2060; }
+    .badge.teach-badge    { background: #0a1f2d; color: var(--accent); border: 1px solid #163a5c; }
+    @keyframes blink { 50% { opacity: 0.3; } }
+
+    .header-sep { width: 1px; height: 18px; background: var(--border); }
+    .metric     { color: var(--muted); white-space: nowrap; font-size: 12px; }
+    .metric span { color: var(--text); font-weight: 600; }
+    .spacer { flex: 1; }
+
+    /* ── Layout ───────────────────────────────────────────────────────── */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 12px;
+      padding: 12px;
+      flex: 1;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* ── Left column ──────────────────────────────────────────────────── */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* ── Pipeline panel ───────────────────────────────────────────────── */
+    .pipeline-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Panel header bar */
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      background: var(--surface2);
+      border-radius: 8px 8px 0 0;
+    }
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: .3px;
+    }
+    .panel-subtitle {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Scrollable node list */
+    .pipeline-nodes {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .pipeline-nodes::-webkit-scrollbar { width: 4px; }
+    .pipeline-nodes::-webkit-scrollbar-track { background: transparent; }
+    .pipeline-nodes::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ── Empty state ──────────────────────────────────────────────────── */
+    .pipeline-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 14px;
+      color: var(--muted);
+    }
+    .pipeline-empty-icon {
+      font-size: 28px;
+      opacity: 0.4;
+    }
+    .pipeline-empty-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .pipeline-empty-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      max-width: 260px;
+    }
+    .empty-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      color: #555;
+    }
+    .empty-step-num {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      flex-shrink: 0;
+      color: #555;
+    }
+
+    /* ── Pipeline node ────────────────────────────────────────────────── */
+    .pipeline-node {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+      position: relative;
+    }
+    .pipeline-node.node-pending { opacity: 0.65; }
+    .pipeline-node.node-active  {
+      border-color: var(--green);
+      background: #071a0d;
+      opacity: 1;
+      animation: node-glow 2s ease-in-out infinite;
+    }
+    .pipeline-node.node-done    {
+      opacity: 0.4;
+      border-color: #1e3a25;
+    }
+    @keyframes node-glow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(63,185,80,0); }
+      50%       { box-shadow: 0 0 10px 2px rgba(63,185,80,0.18); }
+    }
+
+    /* Node top row: index + flow name + badge + delete */
+    .node-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .node-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s, color 0.2s;
+    }
+    .node-active .node-num { background: var(--green); color: #000; }
+    .node-done   .node-num { background: #1a4a28; color: var(--green); }
+
+    .node-flow-select {
+      flex: 1;
+      padding: 4px 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 12px;
+      margin: 0;
+      min-width: 0;
+    }
+    .node-active .node-flow-select { border-color: #1a4a28; background: #0a200f; }
+
+    .node-running-badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: #071a0d;
+      color: var(--green);
+      border: 1px solid var(--green);
+      font-weight: 700;
+      letter-spacing: .5px;
+      white-space: nowrap;
+      animation: blink 1.5s ease-in-out infinite;
+    }
+    .node-done-badge {
+      font-size: 11px;
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    /* Node bottom row: repeat control + progress */
+    .node-bottom {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .node-repeat-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .node-repeat-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .node-repeat-input {
+      width: 44px;
+      padding: 3px 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 3px;
+      font-family: inherit;
+      font-size: 12px;
+      text-align: center;
+      margin: 0;
+    }
+    .node-active .node-repeat-input { border-color: #1a4a28; }
+
+    .node-progress-section {
+      flex: 1;
+      min-width: 0;
+    }
+    .node-progress-track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+    .node-progress-fill {
+      height: 100%;
+      background: var(--green);
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+    .node-done .node-progress-fill { background: #1a4a28; }
+    .node-progress-text {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .node-active .node-progress-text { color: var(--green); }
+
+    /* ── Node connector ───────────────────────────────────────────────── */
+    .node-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      margin: 0 auto;
+      width: 20px;
+      flex-shrink: 0;
+    }
+    .connector-line {
+      width: 1px;
+      height: 10px;
+      background: var(--border);
+    }
+    .connector-arrow {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1;
+    }
+    .connector-line2 {
+      width: 1px;
+      height: 10px;
+      background: var(--border);
+    }
+    .node-connector.loop-back .connector-line,
+    .node-connector.loop-back .connector-line2 { background: var(--purple); opacity: 0.5; }
+    .node-connector.loop-back .connector-arrow { color: var(--purple); }
+    .loop-back-label {
+      font-size: 10px;
+      color: var(--purple);
+      opacity: 0.7;
+      text-align: center;
+      margin-top: 2px;
+      letter-spacing: .3px;
+    }
+
+    /* ── Gate row ─────────────────────────────────────────────────────── */
+    .node-gate-row {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed var(--border);
+    }
+    .gate-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .gate-toggle input[type="checkbox"] { accent-color: var(--orange); cursor: pointer; }
+    .gate-inputs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    /* Use high-specificity selectors to override the global input[type=...] rules */
+    .node-gate-row .gate-inputs input[type="text"] {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+      margin: 0;
+      padding: 2px 5px;
+      background: var(--surface);
+      border: 1px solid var(--orange);
+      color: var(--text);
+      border-radius: 3px;
+      font-family: inherit;
+      font-size: 10px;
+    }
+    .node-gate-row .gate-inputs input[type="text"]::placeholder { color: #555; }
+    .node-gate-row .gate-inputs input[type="number"] {
+      width: 44px;
+      margin: 0;
+      padding: 2px 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 3px;
+      font-family: inherit;
+      font-size: 10px;
+      text-align: center;
+    }
+    .gate-timeout-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .gate-active-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #2d1800;
+      color: var(--orange);
+      border: 1px solid var(--orange);
+      font-weight: 700;
+      letter-spacing: .4px;
+      animation: blink 1.5s ease-in-out infinite;
+      white-space: nowrap;
+    }
+
+    /* ── Add step bar ─────────────────────────────────────────────────── */
+    .add-step-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      background: var(--surface2);
+    }
+    .add-step-label {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* ── Run bar ──────────────────────────────────────────────────────── */
+    .run-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .pipeline-status-text {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 0 14px 8px;
+      flex-shrink: 0;
+      min-height: 22px;
+    }
+
+    /* ── Video overlay ────────────────────────────────────────────────── */
+    #video-overlay {
+      position: fixed;
+      bottom: 12px;
+      right: 316px;
+      width: 340px;
+      height: 210px;
+      z-index: 100;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #000;
+      display: none;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+    }
+    #video-overlay img { width: 100%; height: 100%; object-fit: contain; }
+    .video-close {
+      position: absolute;
+      top: 5px; right: 6px;
+      background: rgba(0,0,0,0.7);
+      color: var(--muted);
+      border: none;
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-size: 10px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .video-close:hover { color: var(--text); }
+
+    /* ── Actions panel ────────────────────────────────────────────────── */
+    .actions-panel {
+      flex-shrink: 0;
+      height: 110px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      overflow-y: auto;
+    }
+
+    /* ── Right sidebar ────────────────────────────────────────────────── */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ── Cards ────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      flex-shrink: 0;
+    }
+    .card-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--muted);
+      margin-bottom: 9px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* State */
+    #state-label { font-size: 16px; font-weight: 700; color: var(--green); margin-bottom: 6px; }
+    .states-grid { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 6px; }
+    .state-node {
+      padding: 2px 7px; border-radius: 3px; font-size: 9px;
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .state-node.active { border-color: var(--green); color: var(--green); background: #0a200f; }
+    .state-node.error  { border-color: var(--red); color: var(--red); }
+    .history-item { font-size: 10px; padding: 2px 0; border-bottom: 1px dotted var(--border); color: var(--muted); }
+    .history-item b { color: var(--text); font-weight: 600; }
+    .history-item .reason { color: #444; font-style: italic; }
+
+    /* Detections */
+    .det-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dotted var(--border); font-size: 12px; }
+    .det-row .score-bar { width: 54px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .det-row .score-fill { height: 100%; background: var(--green); border-radius: 2px; }
+    .det-row .pct { color: var(--green); font-weight: 700; min-width: 34px; text-align: right; }
+
+    /* Controls / buttons */
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+    button {
+      padding: 6px 10px; border-radius: 4px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); cursor: pointer;
+      font-size: 11px; font-family: inherit;
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+      white-space: nowrap;
+    }
+    button:hover              { background: #21262d; border-color: var(--accent); color: var(--accent); }
+    button:disabled           { opacity: 0.38; cursor: not-allowed; }
+    button:disabled:hover     { background: var(--bg); border-color: var(--border); color: var(--text); }
+    button.btn-danger:hover   { border-color: var(--red); color: var(--red); background: #150808; }
+    button.btn-primary        { border-color: var(--accent); color: var(--accent); }
+    button.btn-success        { border-color: var(--green); color: var(--green); }
+    button.btn-record         { border-color: var(--red); color: var(--red); }
+    button.btn-record.active  { background: #2d0a0a; animation: blink 1s step-end infinite; }
+    button.btn-icon           { padding: 4px 8px; font-size: 12px; }
+
+    select, input[type="text"], input[type="number"] {
+      width: 100%; padding: 5px 7px; background: var(--bg);
+      border: 1px solid var(--border); color: var(--text);
+      border-radius: 4px; font-family: inherit; font-size: 11px; margin-bottom: 6px;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+    input[type="number"]::-webkit-inner-spin-button { opacity: 0.5; }
+
+    .ctl-label {
+      color: var(--muted); font-size: 10px; text-transform: uppercase;
+      letter-spacing: .8px; margin: 6px 0 5px;
+    }
+    .ctl-meta { color: var(--muted); font-size: 11px; margin-top: 3px; }
+
+    .crop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 4px; }
+    .crop-row { display: flex; flex-direction: column; gap: 2px; }
+    .crop-row label { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .6px; }
+    .crop-row input, .crop-row select { margin-bottom: 0; }
+
+    /* Flows list */
+    .flow-item { padding: 7px 10px; border: 1px solid var(--border); border-radius: 4px; margin-bottom: 5px; }
+    .flow-item-row { display: flex; align-items: center; gap: 6px; }
+    .flow-item-name { flex: 1; font-size: 12px; font-weight: 600; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .flow-item-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    /* Recordings */
+    .rec-item { padding: 4px 0; border-bottom: 1px dotted var(--border); }
+    .rec-item a { color: var(--accent); text-decoration: none; font-size: 10px; }
+    .rec-item a:hover { text-decoration: underline; }
+    .rec-item .rec-meta { color: var(--muted); font-size: 9px; }
+
+    /* Actions log */
+    .act-row { display: flex; gap: 8px; padding: 3px 0; font-size: 11px; border-bottom: 1px dotted var(--border); }
+    .act-row .act-type   { color: var(--purple); min-width: 72px; font-weight: 600; }
+    .act-row .act-detail { color: var(--muted); }
+    .teach-input-row { display: flex; gap: 6px; padding: 3px 0; font-size: 11px; border-bottom: 1px dotted var(--border); }
+    .teach-input-row .kind { color: var(--accent); min-width: 54px; }
+    .teach-input-row .meta { color: var(--muted); }
+
+    /* Templates grid */
+    .tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .tpl-item { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: var(--bg); }
+    .tpl-item img { width: 100%; height: 52px; object-fit: contain; background: #000; display: block; }
+    .tpl-name { font-size: 11px; color: var(--muted); padding: 4px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .empty { color: #444; font-style: italic; }
+
+    /* Checkbox label */
+    .chk-label {
+      display: flex; align-items: center; gap: 6px; color: var(--muted);
+      font-size: 12px; cursor: pointer; user-select: none; white-space: nowrap;
+    }
+    .chk-label input[type="checkbox"] { accent-color: var(--purple); cursor: pointer; }
+
+    /* Divider */
+    .ctl-divider { height: 1px; background: var(--border); margin: 7px 0; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ───────────────────────────────────────────────────────────────── -->
+<header>
+  <h1>⚔ MHWilds</h1>
+  <div class="header-sep"></div>
+  <span class="badge online"  id="badge-conn">ONLINE</span>
+  <span class="badge paused"  id="badge-pause"    style="display:none">PAUSED</span>
+  <span class="badge rec"     id="badge-rec"       style="display:none">● REC</span>
+  <span class="badge teach-badge" id="badge-teach" style="display:none">RECORDING FLOW</span>
+  <span class="badge pipeline-badge" id="badge-flow" style="display:none">PIPELINE RUNNING</span>
+  <span class="badge loop-badge"     id="badge-loop" style="display:none">↺ LOOP</span>
+  <div class="spacer"></div>
+  <div class="metric">FPS&nbsp;<span id="m-fps">–</span></div>
+  <div class="metric">RX&nbsp;<span id="m-rx">0</span></div>
+  <div class="metric">TX&nbsp;<span id="m-tx">0</span></div>
+  <div class="metric">ERR&nbsp;<span id="m-err">0</span></div>
+  <div class="header-sep"></div>
+  <button class="btn-icon" onclick="toggleVideo()" id="btn-video" title="Show/hide live video preview">📹</button>
+</header>
+
+<!-- ── Video overlay ────────────────────────────────────────────────────────── -->
+<div id="video-overlay">
+  <img id="stream-img" src="" alt="Live capture" />
+  <button class="video-close" onclick="toggleVideo()">✕</button>
+</div>
+
+<!-- ── Main layout ──────────────────────────────────────────────────────────── -->
+<div class="layout">
+
+  <!-- ══ Left column — Pipeline ══════════════════════════════════════════════ -->
+  <div class="left-col">
+    <div class="pipeline-panel">
+
+      <!-- Panel header -->
+      <div class="panel-header">
+        <span class="panel-title">Pipeline</span>
+        <span class="panel-subtitle" id="pipeline-header-sub">Build a sequence of flows to run automatically</span>
+        <div style="flex:1"></div>
+        <button class="btn-icon" onclick="loadFlowsForEditor()" title="Refresh available flows" style="padding:2px 7px">↻</button>
+      </div>
+
+      <!-- Node list (or empty state) -->
+      <div class="pipeline-nodes" id="pipeline-nodes-wrap">
+        <!-- filled by renderPipelineEditor() -->
+      </div>
+
+      <!-- Add step bar -->
+      <div class="add-step-bar" id="add-step-bar">
+        <span class="add-step-label">Add flow →</span>
+        <select id="sel-add-flow" style="flex:1;margin:0;padding:3px 6px">
+          <option value="">Select a flow…</option>
+        </select>
+        <button id="btn-add-step" class="btn-primary" onclick="addPipelineStep()" style="padding:3px 12px">+ Add</button>
+      </div>
+
+      <!-- Run bar -->
+      <div class="run-bar">
+        <button id="btn-pipeline-run" class="btn-success" onclick="runPipeline()" style="flex:2;padding:6px 0" title="Start the pipeline">▶ Run Pipeline</button>
+        <button class="btn-danger" onclick="stopPipeline()" style="flex:1;padding:6px 0" title="Stop execution">⏹ Stop</button>
+        <label class="chk-label" title="Restart the pipeline automatically when it finishes">
+          <input type="checkbox" id="chk-pipeline-loop"> ↺ Loop
+        </label>
+      </div>
+
+      <!-- Status -->
+      <div class="pipeline-status-text" id="pipeline-status"></div>
+
+    </div>
+
+    <!-- Actions log -->
+    <div class="actions-panel">
+      <div class="card-title">Recent actions</div>
+      <div id="actions-list"><span class="empty">No actions yet</span></div>
+    </div>
+  </div>
+
+  <!-- ══ Right sidebar ════════════════════════════════════════════════════════ -->
+  <div class="sidebar">
+
+    <!-- Detections -->
+    <div class="card">
+      <div class="card-title">Detections this frame</div>
+      <div id="detections-list"><span class="empty">Nothing detected</span></div>
+    </div>
+
+    <!-- Controls -->
+    <div class="card">
+      <div class="card-title">Controls</div>
+      <div class="btn-grid">
+        <button onclick="ctrl('pause')"  title="Pause automation">⏸ Pause</button>
+        <button onclick="ctrl('resume')" class="btn-primary" title="Resume">▶ Resume</button>
+        <button onclick="startRec()" id="btn-rec" class="btn-record" title="Start recording session">⏺ Record</button>
+        <button onclick="ctrl('record/stop')" class="btn-danger" title="Stop recording">⏹ Stop</button>
+      </div>
+
+      <div class="ctl-divider"></div>
+      <div class="ctl-label">Record a flow</div>
+      <input id="inp-flow-name" type="text" placeholder="Flow name (e.g. farm_route)" />
+      <div class="btn-grid" style="margin-top:4px">
+        <button onclick="startFlowRecord()" id="btn-flow-record-start" class="btn-primary" title="Record your clicks and keys as a replayable flow">● Start recording</button>
+        <button onclick="stopFlowRecord()" class="btn-danger" title="Stop and save the flow">⏹ Save flow</button>
+      </div>
+
+      <div class="ctl-divider"></div>
+      <div class="ctl-label">Template crop (teach)</div>
+      <div class="crop-row">
+        <label for="sel-crop-strategy">Mode</label>
+        <select id="sel-crop-strategy">
+          <option value="contour_then_manual">Contour + fallback</option>
+          <option value="manual_only">Manual only</option>
+          <option value="contour_only">Contour only</option>
+        </select>
+      </div>
+      <div class="crop-row" style="margin-top:3px">
+        <label for="sel-click-target">Click target</label>
+        <select id="sel-click-target">
+          <option value="match_center">Detected center</option>
+          <option value="recorded_click">Recorded click (offset)</option>
+          <option value="recorded_click_json">Recorded click (JSON, no CV)</option>
+        </select>
+      </div>
+      <div class="crop-grid">
+        <div class="crop-row"><label for="inp-crop-w">Width ratio</label><input id="inp-crop-w" type="text" value="0.14" /></div>
+        <div class="crop-row"><label for="inp-crop-h">Height ratio</label><input id="inp-crop-h" type="text" value="0.09" /></div>
+        <div class="crop-row"><label for="inp-crop-ax">Anchor X</label><input id="inp-crop-ax" type="text" value="0.5" /></div>
+        <div class="crop-row"><label for="inp-crop-ay">Anchor Y</label><input id="inp-crop-ay" type="text" value="0.5" /></div>
+      </div>
+      <div class="btn-grid" style="margin-top:5px">
+        <button onclick="applyTeachCropConfig()" class="btn-primary">Apply crop</button>
+        <button onclick="presetTeachCropTextLeft()" title="Preset for text labels on the left of the click point">Preset: text</button>
+      </div>
+      <div id="crop-meta" class="ctl-meta">Crop: contour + fallback</div>
+
+      <button onclick="ctrl('reload_templates')" style="width:100%;margin-top:6px" title="Hot-reload template images">↺ Reload templates</button>
+    </div>
+
+    <!-- Saved flows -->
+    <div class="card">
+      <div class="card-title">Saved Flows</div>
+      <div id="flows-list-mgmt"><span class="empty">No flows saved yet</span></div>
+    </div>
+
+    <!-- Teach feedback -->
+    <div class="card">
+      <div class="card-title">Flow recording feedback</div>
+      <div id="teach-inputs-list"><span class="empty">No inputs captured</span></div>
+      <div id="teach-templates-list" class="tpl-grid"></div>
+    </div>
+
+    <!-- Recordings -->
+    <div class="card">
+      <div class="card-title">Recorded sessions</div>
+      <div id="rec-list"><span class="empty">No sessions yet</span></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ── App state ────────────────────────────────────────────────────────────────
+let allStates         = [];
+let isRecording       = false;
+let isTeaching        = false;
+let isPipelineRunning = false;
+let availableFlows    = [];   // [{name, slug, action_count, saved_at}]
+let pipelineSteps     = [];   // [{flow_name, repeat}]
+let videoVisible      = false;
+const cropFieldIds    = ['sel-crop-strategy','sel-click-target','inp-crop-w','inp-crop-h','inp-crop-ax','inp-crop-ay'];
+
+// ── Initialisation ────────────────────────────────────────────────────────────
+async function init() {
+  try {
+    const r = await fetch('/api/states');
+    allStates = (await r.json()).states || [];
+    renderStates(allStates, 'unknown');
+  } catch {}
+
+  loadPipelineFromStorage();
+  await loadFlowsForEditor();   // also triggers renderPipelineEditor()
+  loadRecordings();
+  setInterval(poll, 1000);
+  poll();
+}
+
+// ── Video overlay ─────────────────────────────────────────────────────────────
+function toggleVideo() {
+  videoVisible = !videoVisible;
+  const overlay = document.getElementById('video-overlay');
+  const img = document.getElementById('stream-img');
+  overlay.style.display = videoVisible ? 'block' : 'none';
+  if (videoVisible && !img.src.includes('/stream')) img.src = '/stream';
+  document.getElementById('btn-video').style.borderColor = videoVisible ? 'var(--accent)' : '';
+  document.getElementById('btn-video').style.color       = videoVisible ? 'var(--accent)' : '';
+}
+document.getElementById('stream-img').onerror = () => {
+  if (videoVisible) setTimeout(() => { document.getElementById('stream-img').src = '/stream?t=' + Date.now(); }, 2500);
+};
+
+// ── Pipeline persistence ──────────────────────────────────────────────────────
+function loadPipelineFromStorage() {
+  try { pipelineSteps = JSON.parse(localStorage.getItem('mhwilds_pipeline') || '[]'); } catch {}
+}
+function savePipelineToStorage() {
+  try { localStorage.setItem('mhwilds_pipeline', JSON.stringify(pipelineSteps)); } catch {}
+}
+
+// ── Flow loader ───────────────────────────────────────────────────────────────
+async function loadFlowsForEditor() {
+  try {
+    const r = await fetch('/api/flows');
+    availableFlows = (await r.json()).flows || [];
+  } catch {}
+  renderFlowsList();
+  _populateAddSelector();
+  renderPipelineEditor();
+}
+
+function _populateAddSelector() {
+  const sel = document.getElementById('sel-add-flow');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Select a flow…</option>' +
+    availableFlows.map(f => {
+      const n = String(f.name || f.slug || '');
+      return `<option value="${n}"${n === cur ? ' selected' : ''}>${n}</option>`;
+    }).join('');
+}
+
+// ── Pipeline editor ───────────────────────────────────────────────────────────
+function addPipelineStep() {
+  if (isPipelineRunning) return;
+  const name = document.getElementById('sel-add-flow').value.trim();
+  if (!name) { alert('Select a flow to add.'); return; }
+  pipelineSteps.push({ flow_name: name, repeat: 1, gate_match: '', gate_timeout: 120 });
+  savePipelineToStorage();
+  renderPipelineEditor();
+}
+
+function toggleGate(i, enabled) {
+  if (!pipelineSteps[i]) return;
+  const row = document.getElementById(`gate-inputs-${i}`);
+  if (row) row.style.display = enabled ? '' : 'none';
+  if (!enabled) {
+    pipelineSteps[i].gate_match = '';
+    const inp = row && row.querySelector('.gate-input');
+    if (inp) inp.value = '';
+  }
+  savePipelineToStorage();
+}
+
+function removePipelineStep(i) {
+  if (isPipelineRunning) return;
+  pipelineSteps.splice(i, 1);
+  savePipelineToStorage();
+  renderPipelineEditor();
+}
+
+function movePipelineStep(i, dir) {
+  if (isPipelineRunning) return;
+  const j = i + dir;
+  if (j < 0 || j >= pipelineSteps.length) return;
+  [pipelineSteps[i], pipelineSteps[j]] = [pipelineSteps[j], pipelineSteps[i]];
+  savePipelineToStorage();
+  renderPipelineEditor();
+}
+
+function renderPipelineEditor() {
+  const wrap = document.getElementById('pipeline-nodes-wrap');
+  const loop = document.getElementById('chk-pipeline-loop').checked;
+  const disabled = isPipelineRunning;
+
+  if (!pipelineSteps.length) {
+    wrap.innerHTML = `
+      <div class="pipeline-empty">
+        <div class="pipeline-empty-icon">⛓</div>
+        <div class="pipeline-empty-title">No steps configured</div>
+        <div class="pipeline-empty-steps">
+          <div class="empty-step"><div class="empty-step-num">1</div><span>Select a flow in the <b>Add flow</b> bar below</span></div>
+          <div class="empty-step"><div class="empty-step-num">2</div><span>Click <b>+ Add</b> to insert it as a step</span></div>
+          <div class="empty-step"><div class="empty-step-num">3</div><span>Set how many times each step repeats, then click <b>▶ Run Pipeline</b></span></div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const parts = [];
+  pipelineSteps.forEach((step, i) => {
+    const flowOpts = availableFlows.map(f => {
+      const n = String(f.name || f.slug || '');
+      return `<option value="${n}"${n === step.flow_name ? ' selected' : ''}>${n}</option>`;
+    }).join('');
+    const isFirst = i === 0;
+    const isLast  = i === pipelineSteps.length - 1;
+
+    const hasGate    = !!step.gate_match;
+    const gateTimeout = step.gate_timeout ?? 120;
+
+    parts.push(`
+      <div class="pipeline-node node-pending" id="pnode-${i}">
+        <div class="node-top">
+          <div class="node-num" id="nnum-${i}">${i + 1}</div>
+          <select class="node-flow-select" ${disabled ? 'disabled' : ''}
+                  onchange="pipelineSteps[${i}].flow_name=this.value;savePipelineToStorage()">
+            ${flowOpts}
+          </select>
+          <span id="nbadge-${i}" style="display:none"></span>
+          <button class="btn-icon" style="padding:1px 5px;font-size:9px;opacity:${isFirst?'.3':'1'}"
+                  onclick="movePipelineStep(${i},-1)" ${isFirst || disabled ? 'disabled' : ''} title="Move up">↑</button>
+          <button class="btn-icon" style="padding:1px 5px;font-size:9px;opacity:${isLast?'.3':'1'}"
+                  onclick="movePipelineStep(${i},+1)" ${isLast || disabled ? 'disabled' : ''} title="Move down">↓</button>
+          <button class="btn-danger" style="padding:1px 6px;font-size:9px"
+                  onclick="removePipelineStep(${i})" ${disabled ? 'disabled' : ''} title="Remove step">✕</button>
+        </div>
+        <div class="node-bottom">
+          <div class="node-repeat-wrap">
+            <span class="node-repeat-label">Repeat</span>
+            <input class="node-repeat-input" type="number" min="1" max="999"
+                   value="${step.repeat}" ${disabled ? 'disabled' : ''}
+                   oninput="pipelineSteps[${i}].repeat=Math.max(1,parseInt(this.value)||1);savePipelineToStorage()"
+                   title="How many times to run this flow before moving to the next step">
+            <span class="node-repeat-label">×</span>
+          </div>
+          <div class="node-progress-section">
+            <div class="node-progress-track">
+              <div class="node-progress-fill" id="pbar-${i}" style="width:0%"></div>
+            </div>
+            <div class="node-progress-text" id="pmeta-${i}">0 / ${step.repeat} runs</div>
+          </div>
+        </div>
+        <div class="node-gate-row">
+          <label class="gate-toggle" title="Wait for a template to be visible before executing this step (useful after loading screens)">
+            <input type="checkbox" ${hasGate ? 'checked' : ''} ${disabled ? 'disabled' : ''}
+                   onchange="toggleGate(${i},this.checked)"> ⛨ Wait for template
+          </label>
+          <div class="gate-inputs" id="gate-inputs-${i}" style="${hasGate ? '' : 'display:none'}">
+            <input class="gate-input" type="text" placeholder="template_name (e.g. hud_health)"
+                   value="${step.gate_match || ''}" ${disabled ? 'disabled' : ''}
+                   oninput="pipelineSteps[${i}].gate_match=this.value.trim();savePipelineToStorage()"
+                   title="Name of the template PNG to wait for before starting">
+            <input class="gate-timeout-input" type="number" min="0" max="600"
+                   value="${gateTimeout}" ${disabled ? 'disabled' : ''}
+                   oninput="pipelineSteps[${i}].gate_timeout=parseFloat(this.value)||120;savePipelineToStorage()"
+                   title="Timeout in seconds (0 = wait forever)">
+            <span class="gate-timeout-label">s</span>
+            <span id="gate-badge-${i}" style="display:none"></span>
+          </div>
+        </div>
+      </div>`);
+
+    if (!isLast) {
+      parts.push(`<div class="node-connector"><div class="connector-line"></div><div class="connector-arrow">▼</div><div class="connector-line2"></div></div>`);
+    }
+  });
+
+  if (loop) {
+    parts.push(`<div class="node-connector loop-back"><div class="connector-line"></div><div class="connector-arrow">↺</div><div class="connector-line2"></div></div>`);
+    parts.push(`<div class="loop-back-label">loops back to step 1</div>`);
+  }
+
+  wrap.innerHTML = parts.join('');
+}
+
+// ── Run / stop ────────────────────────────────────────────────────────────────
+async function runPipeline() {
+  if (isPipelineRunning || isTeaching) return;
+  if (!pipelineSteps.length) { alert('Add at least one flow to the pipeline first.'); return; }
+  const loop = document.getElementById('chk-pipeline-loop').checked;
+  // Normalise steps: ensure gate fields are always present
+  const steps = pipelineSteps.map(s => ({
+    flow_name:    s.flow_name,
+    repeat:       s.repeat || 1,
+    gate_match:   s.gate_match   || '',
+    gate_timeout: s.gate_timeout ?? 120,
+  }));
+  try {
+    const r = await fetch('/api/control/pipeline/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ steps, loop }),
+    });
+    if (!r.ok) { const e = await r.json(); alert(e.detail || 'Error'); return; }
+    setTimeout(poll, 200);
+  } catch (e) { alert('Network error: ' + e.message); }
+}
+
+async function stopPipeline() {
+  try {
+    const r = await fetch('/api/control/pipeline/stop', { method: 'POST' });
+    if (!r.ok) { const e = await r.json(); alert(e.detail || 'Error'); return; }
+    setTimeout(poll, 200);
+  } catch (e) { alert('Network error: ' + e.message); }
+}
+
+// ── Pipeline display (called from poll) ──────────────────────────────────────
+function updatePipelineDisplay(d) {
+  const running = !!d.pipeline_running;
+  const steps   = d.pipeline_steps || [];
+
+  steps.forEach((s, i) => {
+    const node  = document.getElementById(`pnode-${i}`);
+    const bar   = document.getElementById(`pbar-${i}`);
+    const meta  = document.getElementById(`pmeta-${i}`);
+    const badge = document.getElementById(`nbadge-${i}`);
+    const num   = document.getElementById(`nnum-${i}`);
+    if (!node) return;
+
+    const wasActive = node.classList.contains('node-active');
+    node.classList.toggle('node-active',  !!s.active);
+    node.classList.toggle('node-done',    !!s.done && !s.active);
+    node.classList.toggle('node-pending', !s.active && !s.done);
+
+    // Progress bar
+    const pct = s.repeat > 0 ? Math.round((s.done_count / s.repeat) * 100) : 0;
+    if (bar) bar.style.width = pct + '%';
+
+    // Main badge (RUNNING / ✓)
+    if (badge) {
+      if (s.active) {
+        badge.className = 'node-running-badge';
+        badge.textContent = 'RUNNING';
+        badge.style.display = '';
+      } else if (s.done) {
+        badge.className = 'node-done-badge';
+        badge.textContent = '✓';
+        badge.style.display = '';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    // Gate badge (shown when wait_for_match is the active step)
+    const gateBadge = document.getElementById(`gate-badge-${i}`);
+    const isWaitingForGate = s.active && !!d.flow_waiting_for &&
+      pipelineSteps[i] && d.flow_waiting_for === pipelineSteps[i].gate_match;
+    // Show gate badge when waiting for any template on the gate step (step_index 0 within the flow)
+    const isGateStep = s.active && d.flow_step_index === 0 && !!d.flow_waiting_for;
+    if (gateBadge) {
+      if (isGateStep) {
+        gateBadge.className = 'gate-active-badge';
+        gateBadge.textContent = `⌛ ${d.flow_waiting_for}`;
+        gateBadge.style.display = '';
+      } else {
+        gateBadge.style.display = 'none';
+      }
+    }
+
+    // Progress text
+    if (meta) {
+      let txt = `${s.done_count} / ${s.repeat} run${s.repeat !== 1 ? 's' : ''}`;
+      if (s.active) {
+        if (isGateStep) {
+          txt += `  ·  ⛨ waiting for "${d.flow_waiting_for}"…`;
+        } else if (d.flow_step_count > 0) {
+          txt += `  ·  step ${d.flow_step_index} / ${d.flow_step_count}`;
+          if (d.flow_waiting_for) txt += `  ·  ⌛ ${d.flow_waiting_for}`;
+        }
+      }
+      meta.textContent = txt;
+    }
+  });
+
+  // Header subtitle + status line
+  const sub    = document.getElementById('pipeline-header-sub');
+  const status = document.getElementById('pipeline-status');
+
+  if (running) {
+    const stepNum  = (d.pipeline_step_index || 0) + 1;
+    const total    = d.pipeline_step_count || 0;
+    const flowName = d.flow_name ? `"${d.flow_name}"` : '';
+    const loopTag  = d.pipeline_loop ? '  ·  ↺ loop enabled' : '';
+    sub.textContent    = `Running step ${stepNum} / ${total}${loopTag}`;
+    sub.style.color    = 'var(--green)';
+    status.textContent = flowName
+      ? `Executing flow ${flowName} — step ${d.flow_step_index} / ${d.flow_step_count}`
+      : '';
+    status.style.color = 'var(--green)';
+  } else if (steps.length && steps.every(s => s.done)) {
+    sub.textContent    = `All ${steps.length} step${steps.length > 1 ? 's' : ''} completed`;
+    sub.style.color    = 'var(--muted)';
+    status.textContent = 'Pipeline finished successfully';
+    status.style.color = 'var(--green)';
+  } else if (steps.length) {
+    sub.textContent    = `${steps.length} step${steps.length > 1 ? 's' : ''} configured — ready to run`;
+    sub.style.color    = 'var(--muted)';
+    status.textContent = '';
+  } else {
+    sub.textContent    = 'Build a sequence of flows to run automatically';
+    sub.style.color    = 'var(--muted)';
+    status.textContent = '';
+  }
+}
+
+// ── Status polling ────────────────────────────────────────────────────────────
+async function poll() {
+  let d;
+  try {
+    const r = await fetch('/api/status');
+    d = await r.json();
+    setOnline(true);
+  } catch { setOnline(false); return; }
+
+  document.getElementById('m-fps').textContent = d.fps;
+  document.getElementById('m-rx').textContent  = d.frames_received;
+  document.getElementById('m-tx').textContent  = d.actions_sent;
+  document.getElementById('m-err').textContent = d.errors;
+
+  // Header badges
+  const show = (id, v) => { document.getElementById(id).style.display = v ? '' : 'none'; };
+  show('badge-pause', d.paused);
+  show('badge-rec',   d.recording);
+  show('badge-teach', d.teaching);
+  show('badge-flow',  d.pipeline_running);
+  show('badge-loop',  d.pipeline_loop);
+
+  isRecording       = d.recording;
+  isTeaching        = !!d.teaching;
+  isPipelineRunning = !!d.pipeline_running;
+
+  // Teach badge text
+  document.getElementById('badge-teach').textContent = d.teaching
+    ? `● RECORDING ${d.teach_state || ''} (${d.teach_action_count || 0} steps)`
+    : 'RECORDING FLOW';
+
+  document.getElementById('btn-rec').classList.toggle('active', d.recording);
+  document.getElementById('btn-flow-record-start').disabled = isTeaching || isPipelineRunning;
+  document.getElementById('btn-pipeline-run').disabled      = isTeaching || isPipelineRunning;
+  document.getElementById('btn-add-step').disabled          = isPipelineRunning;
+
+  syncTeachCropUi(d.teach_crop_config || null);
+  updatePipelineDisplay(d);
+
+  // Detections
+  const detEl = document.getElementById('detections-list');
+  if (d.detections && d.detections.length) {
+    detEl.innerHTML = d.detections.map(de => {
+      const pct = Math.round(de.score * 100);
+      return `<div class="det-row">
+        <span>${de.name}</span>
+        <div class="score-bar"><div class="score-fill" style="width:${pct}%"></div></div>
+        <span class="pct">${pct}%</span>
+      </div>`;
+    }).join('');
+  } else {
+    detEl.innerHTML = '<span class="empty">Nothing detected</span>';
+  }
+
+  // Actions log
+  const actEl = document.getElementById('actions-list');
+  const list = (d.teaching && (d.recent_teach_actions || []).length)
+    ? d.recent_teach_actions : d.recent_actions;
+  if (list && list.length) {
+    actEl.innerHTML = list.slice().reverse().slice(0, 12).map(a => {
+      const act = typeof a === 'string' ? a : (a.action || '?');
+      const detail = typeof a === 'object'
+        ? act === 'click'      ? `(${f(a.x)}, ${f(a.y)})`
+        : act === 'click_match'? `${a.match || ''}${a.click_target === 'recorded_click_json' ? ' @json' : a.click_target === 'recorded_click' ? ' @click' : ' @center'}`
+        : act === 'keypress'   ? a.key
+        : act === 'wait'       ? `${a.duration}s`
+        : '' : '';
+      return `<div class="act-row"><span class="act-type">${act}</span><span class="act-detail">${detail}</span></div>`;
+    }).join('');
+  } else {
+    actEl.innerHTML = d.teaching
+      ? '<span class="empty">Perform actions in the game…</span>'
+      : '<span class="empty">No actions yet</span>';
+  }
+
+  // Teach inputs
+  const teachEl = document.getElementById('teach-inputs-list');
+  const teachInputs = d.recent_teach_inputs || [];
+  if (teachInputs.length) {
+    teachEl.innerHTML = teachInputs.slice().reverse().slice(0, 8).map(e => {
+      const act = e.action || '?';
+      const meta =
+        act === 'click'   ? `${e.button || 'left'} (${f(e.x)}, ${f(e.y)})`
+        : act === 'scroll'  ? `dx=${e.dx || 0} (${f(e.x)}, ${f(e.y)})`
+        : act === 'keypress'? `${e.key || ''} ${e.duration ? `(${Number(e.duration).toFixed(2)}s)` : ''}`
+        : '';
+      return `<div class="teach-input-row"><span class="kind">${act}</span><span class="meta">${meta}</span></div>`;
+    }).join('');
+  } else {
+    teachEl.innerHTML = d.teaching
+      ? '<span class="empty">Waiting for clicks / keys…</span>'
+      : '<span class="empty">No inputs captured</span>';
+  }
+
+  // Generated templates
+  const tplEl = document.getElementById('teach-templates-list');
+  const tpls  = d.teach_generated_templates || [];
+  tplEl.innerHTML = tpls.length
+    ? tpls.slice().reverse().map(n => `
+        <div class="tpl-item" title="${n}">
+          <img src="/api/templates/${encodeURIComponent(n)}.png" alt="${n}">
+          <div class="tpl-name">${n}</div>
+        </div>`).join('')
+    : (d.teaching ? '<span class="empty">Click in-game to auto-generate templates</span>' : '');
+}
+
+// ── State grid ────────────────────────────────────────────────────────────────
+function renderStates(list, current) {
+  document.getElementById('states-grid').innerHTML = list.map(s =>
+    `<div class="state-node ${s === current ? 'active' : ''} ${s === 'error' ? 'error' : ''}">${s}</div>`
+  ).join('');
+}
+
+// ── Controls ──────────────────────────────────────────────────────────────────
+async function ctrl(cmd) {
+  try {
+    const r = await fetch(`/api/control/${cmd}`, { method: 'POST' });
+    if (!r.ok) { alert((await r.json()).detail || 'Error'); return; }
+    if (cmd.startsWith('record')) setTimeout(loadRecordings, 600);
+    setTimeout(poll, 200);
+  } catch (e) { alert('Network error: ' + e.message); }
+}
+
+async function startRec() {
+  if (isRecording) return;
+  const save = confirm('Save frame images?\n\nOK → events + JPEG frames (for template extraction)\nCancel → events only');
+  await fetch(`/api/control/record/start?save_frames=${save}`, { method: 'POST' });
+  setTimeout(() => { poll(); loadRecordings(); }, 400);
+}
+
+async function startFlowRecord() {
+  if (isTeaching || isPipelineRunning) return;
+  const name = document.getElementById('inp-flow-name').value.trim();
+  if (!name) { alert('Enter a flow name first.'); return; }
+  try {
+    const r = await fetch(`/api/control/teach/start?flow_name=${encodeURIComponent(name)}`, { method: 'POST' });
+    if (!r.ok) { alert((await r.json()).detail || 'Error'); return; }
+    setTimeout(poll, 200);
+  } catch (e) { alert('Network error: ' + e.message); }
+}
+
+async function stopFlowRecord() {
+  try {
+    const r = await fetch('/api/control/teach/stop', { method: 'POST' });
+    if (!r.ok) { alert((await r.json()).detail || 'Error'); return; }
+    setTimeout(async () => { await poll(); await loadFlowsForEditor(); }, 350);
+  } catch (e) { alert('Network error: ' + e.message); }
+}
+
+async function applyTeachCropConfig() {
+  const params = new URLSearchParams({
+    strategy:     document.getElementById('sel-crop-strategy').value || 'contour_then_manual',
+    width_ratio:  String(readNumInput('inp-crop-w',  0.14)),
+    height_ratio: String(readNumInput('inp-crop-h',  0.09)),
+    anchor_x:     String(readNumInput('inp-crop-ax', 0.5)),
+    anchor_y:     String(readNumInput('inp-crop-ay', 0.5)),
+    click_target: document.getElementById('sel-click-target').value || 'match_center',
+  });
+  try {
+    const r = await fetch(`/api/control/teach/crop?${params}`, { method: 'POST' });
+    const d = await r.json();
+    if (!r.ok || d.ok === false) { alert(d.detail || d.reason || 'Error'); return; }
+    if (d.crop) syncTeachCropUi(d.crop, { force: true });
+    setTimeout(poll, 150);
+  } catch (e) { alert('Network error: ' + e.message); }
+}
+
+function presetTeachCropTextLeft() {
+  document.getElementById('sel-crop-strategy').value = 'manual_only';
+  document.getElementById('sel-click-target').value  = 'recorded_click';
+  document.getElementById('inp-crop-w').value  = '0.18';
+  document.getElementById('inp-crop-h').value  = '0.10';
+  document.getElementById('inp-crop-ax').value = '0.82';
+  document.getElementById('inp-crop-ay').value = '0.50';
+  document.getElementById('crop-meta').textContent = 'Preset: text label to the left of click — press "Apply crop"';
+}
+
+// ── Flows sidebar (manage / add to pipeline) ──────────────────────────────────
+function renderFlowsList() {
+  const el = document.getElementById('flows-list-mgmt');
+  if (!availableFlows.length) { el.innerHTML = '<span class="empty">No flows saved yet</span>'; return; }
+  el.innerHTML = availableFlows.map(fw => {
+    const name  = String(fw.name || fw.slug || '').trim();
+    if (!name) return '';
+    const count = fw.action_count || 0;
+    const date  = fw.saved_at
+      ? new Date(fw.saved_at * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+    return `<div class="flow-item">
+      <div class="flow-item-row">
+        <span class="flow-item-name" title="${name}">${name}</span>
+        <button style="padding:2px 8px;font-size:9px;border-color:var(--accent);color:var(--accent)"
+                onclick="addFlowToPipeline('${name.replace(/'/g,"\\'")}')">＋ Pipeline</button>
+        <button class="btn-danger" style="padding:2px 6px;font-size:9px"
+                onclick="deleteFlow('${name.replace(/'/g,"\\'")}')">✕</button>
+      </div>
+      <div class="flow-item-meta">${count} step${count!==1?'s':''}${date ? ` · ${date}` : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function addFlowToPipeline(name) {
+  if (isPipelineRunning) return;
+  pipelineSteps.push({ flow_name: name, repeat: 1, gate_match: '', gate_timeout: 120 });
+  savePipelineToStorage();
+  renderPipelineEditor();
+  document.querySelector('.pipeline-nodes').scrollTop = 99999;
+}
+
+async function deleteFlow(name) {
+  if (!confirm(`Delete flow "${name}"?`)) return;
+  try {
+    const r = await fetch(`/api/flows/${encodeURIComponent(name)}`, { method: 'DELETE' });
+    if (!r.ok) { alert((await r.json()).detail || 'Error'); return; }
+    pipelineSteps = pipelineSteps.filter(s => s.flow_name !== name);
+    savePipelineToStorage();
+    await loadFlowsForEditor();
+  } catch (e) { alert('Network error: ' + e.message); }
+}
+
+// ── Recordings ────────────────────────────────────────────────────────────────
+async function loadRecordings() {
+  try {
+    const d = await (await fetch('/api/recordings')).json();
+    const el = document.getElementById('rec-list');
+    if (!d.recordings?.length) { el.innerHTML = '<span class="empty">No sessions yet</span>'; return; }
+    el.innerHTML = d.recordings.slice(0, 6).map(rec => {
+      const date   = new Date(rec.started_at * 1000).toLocaleString();
+      const frames = rec.save_frames
+        ? `<a href="/api/recordings/${rec.session_id}/frames" target="_blank">frames</a>`
+        : 'events only';
+      return `<div class="rec-item">
+        <div><a href="/api/recordings/${rec.session_id}/events" target="_blank">${rec.session_id}</a></div>
+        <div class="rec-meta">${date} · ${frames}</div>
+      </div>`;
+    }).join('');
+  } catch {}
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const f = v => v != null ? Number(v).toFixed(3) : '–';
+
+function setOnline(on) {
+  const b = document.getElementById('badge-conn');
+  b.textContent = on ? 'ONLINE' : 'OFFLINE';
+  b.className   = 'badge ' + (on ? 'online' : 'offline');
+}
+
+function readNumInput(id, fb) {
+  const el = document.getElementById(id);
+  if (!el) return fb;
+  const v = Number(String(el.value ?? '').trim().replace(',', '.'));
+  return Number.isFinite(v) ? v : fb;
+}
+
+function cropUiIsEditing() {
+  return !!document.activeElement && cropFieldIds.includes(document.activeElement.id);
+}
+
+function syncTeachCropUi(cfg, opts = {}) {
+  if (!cfg || typeof cfg !== 'object') return;
+  const strategy    = String(cfg.strategy || 'contour_then_manual');
+  const wr = Number(cfg.width_ratio),  hr = Number(cfg.height_ratio);
+  const ax = Number(cfg.anchor_x),     ay = Number(cfg.anchor_y);
+  const ct = String(cfg.click_target || 'match_center');
+
+  const modeLabel  = strategy === 'manual_only' ? 'manual only' : strategy === 'contour_only' ? 'contour only' : 'contour + fallback';
+  const clickLabel = ct === 'recorded_click_json' ? 'click (json/no-cv)' : ct === 'recorded_click' ? 'click (offset)' : 'detected center';
+  document.getElementById('crop-meta').textContent =
+    `${modeLabel}  ·  ${clickLabel}  ·  ${f(wr)} × ${f(hr)}  @  (${f(ax)}, ${f(ay)})`;
+
+  if (!opts.force && cropUiIsEditing()) return;
+  document.getElementById('sel-crop-strategy').value = strategy;
+  document.getElementById('sel-click-target').value  = ct;
+  if (Number.isFinite(wr)) document.getElementById('inp-crop-w').value  = wr.toFixed(3);
+  if (Number.isFinite(hr)) document.getElementById('inp-crop-h').value  = hr.toFixed(3);
+  if (Number.isFinite(ax)) document.getElementById('inp-crop-ax').value = ax.toFixed(3);
+  if (Number.isFinite(ay)) document.getElementById('inp-crop-ay').value = ay.toFixed(3);
+}
+
+// Re-render when loop checkbox changes (shows/hides loop-back connector)
+document.getElementById('chk-pipeline-loop').addEventListener('change', renderPipelineEditor);
+
+init();
+</script>
+</body>
+</html>
