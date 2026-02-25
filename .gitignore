@@ -1,0 +1,23 @@
+# Secrets
+.env
+agent/.env
+
+# Build output
+agent/bin/
+agent/obj/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Logs
+service/logs/*.log
+
+# IDE
+.vscode/
+.idea/
+*.user
+
+# Docker
+*.tar

@@ -1,0 +1,49 @@
+services:
+  mhwilds-service:
+    build:
+      context: .
+      dockerfile: service/Dockerfile
+    image: mhwilds-service:latest
+    container_name: mhwilds_service
+
+    ports:
+      - "8765:8765"   # WebSocket — C# agent
+      - "8080:8080"   # Monitoring dashboard → http://localhost:8080
+
+    environment:
+      # Override any setting from .env or supply directly here
+      WS_HOST: "0.0.0.0"
+      WS_PORT: "8765"
+      LOG_LEVEL: "INFO"
+      LOG_JSON: "false"
+      DETECTION_THRESHOLD: "0.80"
+      STATE_TIMEOUT_SEC: "60"
+      MAX_STATE_ITERATIONS: "300"
+      CB_THRESHOLD: "10"
+      CB_COOLDOWN: "30"
+
+    volumes:
+      # Workflow file must be writable for teach-mode (authoring by doing)
+      - ./service/states.json:/app/states.json
+      # Templates must be writable for auto-generated click templates
+      - ./service/templates:/app/templates
+      # Persist log files on the host
+      - ./service/logs:/app/logs
+      # Recording sessions — persisted across container restarts
+      - ./service/recordings:/app/recordings
+
+    restart: unless-stopped
+
+    # Resource limits — adjust to your machine
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: "1g"
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import cv2, websockets; print('ok')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
