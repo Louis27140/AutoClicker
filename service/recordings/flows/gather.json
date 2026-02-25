@@ -1,0 +1,156 @@
+{
+  "name": "gather",
+  "slug": "gather",
+  "version": 1,
+  "saved_at": 1772045208.302,
+  "action_count": 25,
+  "actions": [
+    {
+      "action": "keypress",
+      "key": "w",
+      "duration": 0.604
+    },
+    {
+      "action": "wait",
+      "duration": 0.839
+    },
+    {
+      "action": "keypress",
+      "key": "a",
+      "duration": 0.217
+    },
+    {
+      "action": "wait",
+      "duration": 0.372
+    },
+    {
+      "action": "keypress",
+      "key": "f",
+      "duration": 0.077
+    },
+    {
+      "action": "wait",
+      "duration": 1.052
+    },
+    {
+      "action": "keypress",
+      "key": "space",
+      "duration": 0.124
+    },
+    {
+      "action": "wait",
+      "duration": 1.364
+    },
+    {
+      "action": "click_match",
+      "match": "teach_gather_000",
+      "button": "left",
+      "duration": 0.077,
+      "click_target": "match_center",
+      "x": 0.7189,
+      "y": 0.6049,
+      "offset_x": 0.5,
+      "offset_y": 0.5
+    },
+    {
+      "action": "wait",
+      "duration": 1.753
+    },
+    {
+      "action": "click_match",
+      "match": "teach_gather_001",
+      "button": "left",
+      "duration": 0.092,
+      "click_target": "match_center",
+      "x": 0.2314,
+      "y": 0.1819,
+      "offset_x": 0.5,
+      "offset_y": 0.4729
+    },
+    {
+      "action": "wait",
+      "duration": 2.549
+    },
+    {
+      "action": "keypress",
+      "key": "g",
+      "duration": 0.124
+    },
+    {
+      "action": "wait",
+      "duration": 3.306
+    },
+    {
+      "action": "click_match",
+      "match": "teach_gather_002",
+      "button": "left",
+      "duration": 0.109,
+      "click_target": "match_center",
+      "x": 0.4676,
+      "y": 0.7215,
+      "offset_x": 0.4971,
+      "offset_y": 0.4971
+    },
+    {
+      "action": "wait",
+      "duration": 1.659
+    },
+    {
+      "action": "keypress",
+      "key": "escape",
+      "duration": 0.093
+    },
+    {
+      "action": "wait",
+      "duration": 0.636
+    },
+    {
+      "action": "keypress",
+      "key": "escape",
+      "duration": 0.139
+    },
+    {
+      "action": "wait",
+      "duration": 1.426
+    },
+    {
+      "action": "keypress",
+      "key": "s",
+      "duration": 0.744
+    },
+    {
+      "action": "wait",
+      "duration": 1.507
+    },
+    {
+      "action": "keypress",
+      "key": "f",
+      "duration": 0.142
+    },
+    {
+      "action": "wait",
+      "duration": 2.471
+    },
+    {
+      "action": "keypress",
+      "key": "escape",
+      "duration": 0.093
+    }
+  ],
+  "generated_templates": [
+    "teach_gather_000",
+    "teach_gather_001",
+    "teach_gather_002"
+  ],
+  "teach_crop_config": {
+    "strategy": "contour_then_manual",
+    "width_ratio": 0.14,
+    "height_ratio": 0.09,
+    "anchor_x": 0.5,
+    "anchor_y": 0.5,
+    "square_crop": true,
+    "square_expand": 1.35,
+    "square_min_ratio": 0.12,
+    "click_target": "match_center"
+  }
+}
