@@ -11,7 +11,11 @@ WORKDIR /build
 # Build context is the project root (see docker-compose.yml context: .)
 # so all paths must be relative to the root, not to service/
 COPY service/requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+# Install deps, then force-reinstall headless cv2 to override the full
+# opencv-python that rapidocr-onnxruntime pulls in as a transitive dep.
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt \
+ && pip install --no-cache-dir --prefix=/install --force-reinstall \
+      "opencv-python-headless==4.10.*"
 
 
 # ── Stage 2: runtime image ────────────────────────────────────────────────────

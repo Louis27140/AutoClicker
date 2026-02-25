@@ -618,6 +618,125 @@
 
     /* Divider */
     .ctl-divider { height: 1px; background: var(--border); margin: 7px 0; }
+
+    /* ── Flow editor modal ──────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.78);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: min(820px, 95vw);
+      max-height: 88vh;
+      display: flex; flex-direction: column;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.85);
+    }
+    .modal-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+      border-radius: 10px 10px 0 0;
+      flex-shrink: 0;
+    }
+    .modal-title { font-size: 14px; font-weight: 700; color: var(--text); flex: 1; }
+    .modal-body {
+      flex: 1; overflow-y: auto; padding: 10px 14px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .modal-body::-webkit-scrollbar { width: 4px; }
+    .modal-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .modal-footer {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px; border-top: 1px solid var(--border);
+      background: var(--surface2); border-radius: 0 0 10px 10px;
+      flex-shrink: 0;
+    }
+    .editor-action {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 5px; padding: 6px 8px;
+    }
+    .editor-action { padding: 7px 10px; }
+    .editor-action-idx  { font-size: 11px; color: #555; min-width: 20px; text-align: right; flex-shrink: 0; }
+    .editor-action-icon { font-size: 15px; width: 22px; text-align: center; flex-shrink: 0; }
+    .editor-action-type { font-size: 11px; color: var(--purple); font-weight: 700; min-width: 86px; flex-shrink: 0; }
+    .editor-action-fields { flex: 1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .editor-action-fields label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .editor-action-fields input {
+      padding: 3px 6px; font-size: 12px; margin: 0;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: 3px; font-family: inherit;
+    }
+    .editor-action-fields input[type="text"]   { width: 140px; }
+    .editor-action-fields input[type="number"] { width: 68px; text-align: center; -moz-appearance: textfield; }
+    .editor-action-fields select {
+      padding: 3px 6px; font-size: 12px; margin: 0; width: auto;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: 3px; font-family: inherit;
+    }
+
+    /* ── Pipeline step accordion ────────────────────────────────────────── */
+    .node-acc { margin-top: 5px; }
+    .acc-toggle {
+      width: 100%; text-align: left; font-size: 11px; color: var(--muted);
+      background: none; border: none; border-top: 1px dashed var(--border);
+      padding: 5px 0 3px; cursor: pointer; margin: 0; font-family: inherit;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .acc-toggle:hover { color: var(--text); }
+    .acc-arrow { font-size: 9px; transition: transform 0.15s; display: inline-block; }
+    .acc-arrow.open { transform: rotate(90deg); }
+    .acc-count { color: #555; font-size: 11px; }
+    .acc-body { display: none; flex-direction: column; gap: 0; padding: 2px 0 0; }
+    .acc-body.open { display: flex; }
+    .acc-step {
+      padding: 3px 6px; display: flex; gap: 5px; align-items: center;
+      border-radius: 3px; font-size: 11px; color: var(--muted);
+    }
+    .acc-step-num  { color: #444; min-width: 18px; text-align: right; flex-shrink: 0; }
+    .acc-step-icon { flex-shrink: 0; }
+    .acc-step-desc { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acc-step.current { background: #071a0d; color: var(--green); font-weight: 600; border-radius: 3px; }
+    .acc-step.done    { opacity: 0.35; }
+
+    /* ── Template threshold modal ───────────────────────────────────────── */
+    .thr-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .thr-preview {
+      width: 88px; height: 56px; object-fit: contain; background: #000;
+      border-radius: 4px; flex-shrink: 0; border: 1px solid #333;
+    }
+    .thr-name { flex: 1; font-size: 13px; font-weight: 600; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .thr-default { font-size: 12px; color: #666; white-space: nowrap; }
+    .thr-override-badge {
+      font-size: 11px; padding: 2px 8px; border-radius: 4px;
+      background: #1a0f2d; color: var(--purple); border: 1px solid #3a2060;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .thr-input {
+      width: 70px; padding: 6px 8px; text-align: center;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: 4px; font-family: inherit;
+      font-size: 14px; font-weight: 700; margin: 0;
+    }
+    .thr-input.overridden { border-color: var(--purple); color: var(--purple); }
+    .thr-slider {
+      width: 160px; accent-color: var(--purple); cursor: pointer;
+    }
+    .thr-filter {
+      width: 100%; padding: 8px 10px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--text);
+      border-radius: 5px; font-family: inherit; font-size: 13px;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
@@ -688,6 +807,15 @@
       <!-- Status -->
       <div class="pipeline-status-text" id="pipeline-status"></div>
 
+      <!-- OCR farm stats -->
+      <div id="ocr-stats-wrap" style="display:none;margin-top:8px;border-top:1px dashed var(--border);padding-top:8px">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+          <span style="font-size:11px;color:var(--muted);font-weight:600">📊 Farm Stats</span>
+          <button class="btn-icon" style="padding:1px 6px;font-size:9px" onclick="resetOcrStats()" title="Clear stats">✕ Clear</button>
+        </div>
+        <div id="ocr-stats-list" style="font-size:11px;display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+
     </div>
 
     <!-- Actions log -->
@@ -754,7 +882,10 @@
       </div>
       <div id="crop-meta" class="ctl-meta">Crop: contour + fallback</div>
 
-      <button onclick="ctrl('reload_templates')" style="width:100%;margin-top:6px" title="Hot-reload template images">↺ Reload templates</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+        <button onclick="ctrl('reload_templates')" title="Hot-reload template images">↺ Reload templates</button>
+        <button onclick="openThrModal()" class="btn-primary" title="Configure per-template detection thresholds">⚙ Thresholds</button>
+      </div>
     </div>
 
     <!-- Saved flows -->
@@ -779,6 +910,59 @@
   </div>
 </div>
 
+<!-- ── Template threshold modal ──────────────────────────────────────────────── -->
+<div id="thr-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeThrModal()">
+  <div class="modal-box" style="width:min(960px,96vw);max-height:92vh">
+    <div class="modal-header">
+      <span class="modal-title" style="font-size:15px">Template Thresholds</span>
+      <span id="thr-modal-sub" style="font-size:12px;color:var(--muted)"></span>
+      <button class="btn-icon" onclick="closeThrModal()" title="Close">✕</button>
+    </div>
+    <div class="modal-body" id="thr-modal-body" style="padding:14px 16px;gap:7px">
+      <input id="thr-filter" class="thr-filter" type="text" placeholder="Filter templates…" oninput="renderThrList()" />
+      <div id="thr-list" style="display:flex;flex-direction:column;gap:6px"><span class="empty">Loading…</span></div>
+    </div>
+    <div class="modal-footer" style="padding:12px 16px">
+      <span style="font-size:12px;color:var(--muted)">Global default: <b id="thr-global-val" style="color:var(--text)">–</b></span>
+      <span style="font-size:11px;color:#555;margin-left:8px">· override via slider or input · ↺ to reset</span>
+      <div style="flex:1"></div>
+      <button onclick="closeThrModal()" style="padding:6px 16px;font-size:12px">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Flow editor modal ─────────────────────────────────────────────────────── -->
+<div id="flow-editor-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeFlowEditor()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="fed-title">Edit Flow</span>
+      <span id="fed-count" style="font-size:11px;color:var(--muted)"></span>
+      <button class="btn-icon" onclick="closeFlowEditor()" title="Close">✕</button>
+    </div>
+    <div class="modal-body" id="fed-body">
+      <span class="empty">Loading…</span>
+    </div>
+    <div class="modal-footer">
+      <span style="font-size:11px;color:var(--muted)">Add step:</span>
+      <select id="fed-add-type" style="width:auto;margin:0;padding:3px 6px;font-size:11px">
+        <option value="click">🖱 click</option>
+        <option value="click_match">🔍 click_match</option>
+        <option value="keypress">⌨ keypress</option>
+        <option value="wait">⏱ wait</option>
+        <option value="wait_for_match">👁 wait_for_match</option>
+        <option value="scroll">📜 scroll</option>
+        <option value="break_if_match">🛑 break_if_match</option>
+        <option value="break_if_ocr">🔢 break_if_ocr</option>
+        <option value="log_ocr">📊 log_ocr</option>
+      </select>
+      <button class="btn-primary" style="padding:4px 12px" onclick="addEditorStep()">+ Add</button>
+      <div style="flex:1"></div>
+      <button onclick="closeFlowEditor()" style="padding:4px 10px">Cancel</button>
+      <button class="btn-success" style="padding:4px 14px" onclick="saveFlowEditor()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
 <script>
 'use strict';
 
@@ -791,6 +975,26 @@ let availableFlows    = [];   // [{name, slug, action_count, saved_at}]
 let pipelineSteps     = [];   // [{flow_name, repeat}]
 let videoVisible      = false;
 const cropFieldIds    = ['sel-crop-strategy','sel-click-target','inp-crop-w','inp-crop-h','inp-crop-ax','inp-crop-ay'];
+
+// ── Flow editor state ─────────────────────────────────────────────────────────
+let editorFlowName = null;
+let editorActions  = [];
+
+// ── Flow steps cache (for accordion) ─────────────────────────────────────────
+const flowStepsCache = {};  // { flowName: [actions] }
+const accOpenState   = {};  // { pipelineIndex: bool }
+
+const ACTION_ICONS = {
+  click:           '🖱',
+  click_match:     '🔍',
+  keypress:        '⌨',
+  wait:            '⏱',
+  wait_for_match:  '👁',
+  scroll:          '📜',
+  break_if_match:  '🛑',
+  break_if_ocr:    '🔢',
+  log_ocr:         '📊',
+};
 
 // ── Initialisation ────────────────────────────────────────────────────────────
 async function init() {
@@ -838,6 +1042,25 @@ async function loadFlowsForEditor() {
   renderFlowsList();
   _populateAddSelector();
   renderPipelineEditor();
+  // Pre-populate step count badges for accordion
+  _prefetchPipelineStepCounts();
+}
+
+async function _prefetchPipelineStepCounts() {
+  const seen = new Set();
+  for (let i = 0; i < pipelineSteps.length; i++) {
+    const name = pipelineSteps[i]?.flow_name;
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    const steps = await loadFlowSteps(name);
+    // update all count badges for this flow
+    pipelineSteps.forEach((s, j) => {
+      if (s.flow_name === name) {
+        const el = document.getElementById(`acc-count-${j}`);
+        if (el) el.textContent = `(${steps.length})`;
+      }
+    });
+  }
 }
 
 function _populateAddSelector() {
@@ -969,6 +1192,14 @@ function renderPipelineEditor() {
             <span id="gate-badge-${i}" style="display:none"></span>
           </div>
         </div>
+        <div class="node-acc">
+          <button class="acc-toggle" onclick="toggleAccordion(${i})" title="Show/hide flow steps">
+            <span class="acc-arrow" id="acc-arrow-${i}">▶</span>
+            Flow steps
+            <span class="acc-count" id="acc-count-${i}"></span>
+          </button>
+          <div class="acc-body" id="acc-body-${i}"></div>
+        </div>
       </div>`);
 
     if (!isLast) {
@@ -1068,6 +1299,19 @@ function updatePipelineDisplay(d) {
       }
     }
 
+    // Accordion step count badge + highlight current step when open
+    const accCount = document.getElementById(`acc-count-${i}`);
+    const accBody  = document.getElementById(`acc-body-${i}`);
+    const flowName = pipelineSteps[i]?.flow_name;
+    if (accCount && flowName) {
+      const cached = flowStepsCache[flowName];
+      if (cached) accCount.textContent = `(${cached.length})`;
+    }
+    if (accBody && accBody.classList.contains('open') && flowName && s.active) {
+      const cached = flowStepsCache[flowName];
+      if (cached) renderAccordionSteps(i, cached, d.flow_step_index ?? -1);
+    }
+
     // Progress text
     if (meta) {
       let txt = `${s.done_count} / ${s.repeat} run${s.repeat !== 1 ? 's' : ''}`;
@@ -1152,6 +1396,7 @@ async function poll() {
 
   syncTeachCropUi(d.teach_crop_config || null);
   updatePipelineDisplay(d);
+  renderOcrStats(d.session_ocr || {});
 
   // Detections
   const detEl = document.getElementById('detections-list');
@@ -1218,6 +1463,397 @@ async function poll() {
           <div class="tpl-name">${n}</div>
         </div>`).join('')
     : (d.teaching ? '<span class="empty">Click in-game to auto-generate templates</span>' : '');
+}
+
+// ── Flow editor ────────────────────────────────────────────────────────────────
+function actionSummary(a) {
+  switch (a.action || '') {
+    case 'click':          return `(${f(a.x)}, ${f(a.y)})`;
+    case 'click_match':    return a.match || '';
+    case 'keypress':       return a.key || '';
+    case 'wait':           return `${a.duration}s`;
+    case 'wait_for_match': return a.match || '';
+    case 'scroll':         return `dx=${a.dx||0} dy=${a.dy||0}`;
+    case 'break_if_match': return `${a.invert ? '✗ ' : ''}${a.match || ''}${a.region_w && a.region_w < 1 ? ' @region' : ''}`;
+    case 'break_if_ocr':   return a.anchor ? `${a.operator||'>='} ${a.value??0} @${a.anchor}` : `${a.operator||'>='} ${a.value??0}`;
+    case 'log_ocr':        return a.anchor ? `${a.label||'ocr'} @${a.anchor}` : (a.label || 'ocr');
+    default:               return '';
+  }
+}
+
+async function openFlowEditor(name) {
+  editorFlowName = name;
+  document.getElementById('fed-title').textContent = `Edit flow: ${name}`;
+  document.getElementById('fed-count').textContent = '';
+  document.getElementById('fed-body').innerHTML = '<span class="empty">Loading…</span>';
+  document.getElementById('flow-editor-modal').style.display = 'flex';
+  try {
+    const r = await fetch(`/api/flows/${encodeURIComponent(name)}`);
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    const data = await r.json();
+    editorActions = data.actions || [];
+    renderEditorActions();
+  } catch (e) {
+    document.getElementById('fed-body').innerHTML = `<span class="empty" style="color:var(--red)">Error: ${e.message}</span>`;
+  }
+}
+
+function closeFlowEditor() {
+  document.getElementById('flow-editor-modal').style.display = 'none';
+  editorFlowName = null;
+  editorActions  = [];
+}
+
+function renderEditorActions() {
+  const body = document.getElementById('fed-body');
+  document.getElementById('fed-count').textContent = `${editorActions.length} step${editorActions.length !== 1 ? 's' : ''}`;
+  if (!editorActions.length) {
+    body.innerHTML = '<span class="empty">No steps — add one using the controls below.</span>';
+    return;
+  }
+  body.innerHTML = editorActions.map((a, i) => {
+    const type   = a.action || 'unknown';
+    const icon   = ACTION_ICONS[type] || '•';
+    const isFirst = i === 0, isLast = i === editorActions.length - 1;
+    return `<div class="editor-action" id="eact-${i}">
+      <span class="editor-action-idx">${i + 1}</span>
+      <span class="editor-action-icon">${icon}</span>
+      <span class="editor-action-type">${type}</span>
+      <div class="editor-action-fields">${buildEditorFields(a, i)}</div>
+      <button class="btn-icon" style="padding:1px 5px;font-size:9px;opacity:${isFirst?'.3':'1'}"
+              onclick="moveEditorStep(${i},-1)" ${isFirst?'disabled':''} title="Move up">↑</button>
+      <button class="btn-icon" style="padding:1px 5px;font-size:9px;opacity:${isLast?'.3':'1'}"
+              onclick="moveEditorStep(${i},+1)" ${isLast?'disabled':''} title="Move down">↓</button>
+      <button class="btn-danger" style="padding:1px 6px;font-size:9px"
+              onclick="deleteEditorStep(${i})" title="Delete step">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function _e(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;'); }
+
+function buildEditorFields(a, i) {
+  const type = a.action || '';
+  const oc = (field, cast) => {
+    const expr = cast === 'float' ? `parseFloat(this.value)||0`
+               : cast === 'int'   ? `parseInt(this.value)||0`
+               :                    `this.value`;
+    return `oninput="editorActions[${i}]['${field}']=${expr}"`;
+  };
+  switch (type) {
+    case 'click':
+      return `<label>x</label><input type="number" step="0.001" min="0" max="1" value="${_e(a.x)}" ${oc('x','float')}>
+              <label>y</label><input type="number" step="0.001" min="0" max="1" value="${_e(a.y)}" ${oc('y','float')}>`;
+    case 'click_match': {
+      const ct = a.click_target || 'match_center';
+      const opts = [['match_center','Detected center'],['recorded_click','Rec. click (offset)'],['recorded_click_json','Rec. click (json)']]
+        .map(([v,l]) => `<option value="${v}"${v===ct?' selected':''}>${l}</option>`).join('');
+      return `<label>match</label><input type="text" value="${_e(a.match)}" ${oc('match','str')} placeholder="template_name">
+              <label>target</label><select onchange="editorActions[${i}].click_target=this.value">${opts}</select>`;
+    }
+    case 'keypress':
+      return `<label>key</label><input type="text" style="width:80px" value="${_e(a.key)}" ${oc('key','str')} placeholder="e.g. space">
+              <label>dur(s)</label><input type="number" step="0.05" min="0" value="${_e(a.duration??0)}" ${oc('duration','float')}>`;
+    case 'wait':
+      return `<label>duration(s)</label><input type="number" step="0.1" min="0" value="${_e(a.duration)}" ${oc('duration','float')}>`;
+    case 'wait_for_match':
+      return `<label>match</label><input type="text" value="${_e(a.match)}" ${oc('match','str')} placeholder="template_name">
+              <label>timeout(s)</label><input type="number" step="1" min="0" value="${_e(a.timeout??60)}" ${oc('timeout','float')}>`;
+    case 'scroll':
+      return `<label>dx</label><input type="number" step="1" value="${_e(a.dx??0)}" ${oc('dx','int')}>
+              <label>dy</label><input type="number" step="1" value="${_e(a.dy??0)}" ${oc('dy','int')}>`;
+    case 'break_if_match': {
+      const checked = a.invert ? ' checked' : '';
+      const rx = a.region_x ?? 0, ry = a.region_y ?? 0, rw = a.region_w ?? 1, rh = a.region_h ?? 1;
+      return `<label>match</label><input type="text" value="${_e(a.match)}" ${oc('match','str')} placeholder="template_name">
+              <label title="Break when template is NOT found">invert</label>
+              <input type="checkbox"${checked} onchange="editorActions[${i}].invert=this.checked" style="width:auto;margin:0 4px 0 0">
+              <span class="editor-region-label" style="font-size:10px;color:var(--muted);margin-left:6px">region:</span>
+              <label title="Region left (0–1)">x</label><input type="number" step="0.01" min="0" max="1" value="${_e(rx)}" ${oc('region_x','float')} style="width:52px">
+              <label title="Region top (0–1)">y</label><input type="number" step="0.01" min="0" max="1" value="${_e(ry)}" ${oc('region_y','float')} style="width:52px">
+              <label title="Region width (0–1)">w</label><input type="number" step="0.01" min="0.01" max="1" value="${_e(rw)}" ${oc('region_w','float')} style="width:52px">
+              <label title="Region height (0–1)">h</label><input type="number" step="0.01" min="0.01" max="1" value="${_e(rh)}" ${oc('region_h','float')} style="width:52px">`;
+    }
+    case 'break_if_ocr': {
+      const ops = ['>=','<=','>','<','==','!='];
+      const selOp = a.operator || '>=';
+      const opOpts = ops.map(o => `<option${o===selOp?' selected':''}>${o}</option>`).join('');
+      const rw = a.region_w ?? 0.15, rh = a.region_h ?? 0.04;
+      const hasAnc = !!a.anchor;
+      const posFields = hasAnc
+        ? `<label title="Horizontal offset from anchor centre">dx</label><input type="number" step="0.005" value="${_e(a.anchor_dx??0)}" ${oc('anchor_dx','float')} style="width:56px">
+           <label title="Vertical offset from anchor centre">dy</label><input type="number" step="0.005" value="${_e(a.anchor_dy??0)}" ${oc('anchor_dy','float')} style="width:56px">`
+        : `<label title="Region left (0–1)">x</label><input type="number" step="0.01" min="0" max="1" value="${_e(a.region_x??0)}" ${oc('region_x','float')} style="width:52px">
+           <label title="Region top (0–1)">y</label><input type="number" step="0.01" min="0" max="1" value="${_e(a.region_y??0)}" ${oc('region_y','float')} style="width:52px">`;
+      return `<label>op</label><select style="width:52px;margin:0" onchange="editorActions[${i}].operator=this.value">${opOpts}</select>
+              <label>value</label><input type="number" step="1" value="${_e(a.value??0)}" ${oc('value','float')} style="width:68px">
+              <label title="Optional: template to use as position anchor">anchor</label>
+              <input type="text" style="width:110px" value="${_e(a.anchor||'')}" ${oc('anchor','str')} placeholder="template or empty"
+                     oninput="editorActions[${i}].anchor=this.value;renderEditorActions()">
+              ${posFields}
+              <label title="OCR box width (0–1)">w</label><input type="number" step="0.005" min="0.005" max="1" value="${_e(rw)}" ${oc('region_w','float')} style="width:52px">
+              <label title="OCR box height (0–1)">h</label><input type="number" step="0.005" min="0.005" max="1" value="${_e(rh)}" ${oc('region_h','float')} style="width:52px">`;
+    }
+    case 'log_ocr': {
+      const rw = a.region_w ?? 0.15, rh = a.region_h ?? 0.04;
+      const hasAnc = !!a.anchor;
+      const posFields = hasAnc
+        ? `<label title="Horizontal offset from anchor centre">dx</label><input type="number" step="0.005" value="${_e(a.anchor_dx??0)}" ${oc('anchor_dx','float')} style="width:56px">
+           <label title="Vertical offset from anchor centre">dy</label><input type="number" step="0.005" value="${_e(a.anchor_dy??0)}" ${oc('anchor_dy','float')} style="width:56px">`
+        : `<label title="Region left (0–1)">x</label><input type="number" step="0.01" min="0" max="1" value="${_e(a.region_x??0)}" ${oc('region_x','float')} style="width:52px">
+           <label title="Region top (0–1)">y</label><input type="number" step="0.01" min="0" max="1" value="${_e(a.region_y??0)}" ${oc('region_y','float')} style="width:52px">`;
+      return `<label>label</label><input type="text" style="width:80px" value="${_e(a.label||'')}" ${oc('label','str')} placeholder="e.g. ironite">
+              <label title="Optional: template to use as position anchor">anchor</label>
+              <input type="text" style="width:110px" value="${_e(a.anchor||'')}" ${oc('anchor','str')} placeholder="template or empty"
+                     oninput="editorActions[${i}].anchor=this.value;renderEditorActions()">
+              ${posFields}
+              <label title="OCR box width (0–1)">w</label><input type="number" step="0.005" min="0.005" max="1" value="${_e(rw)}" ${oc('region_w','float')} style="width:52px">
+              <label title="OCR box height (0–1)">h</label><input type="number" step="0.005" min="0.005" max="1" value="${_e(rh)}" ${oc('region_h','float')} style="width:52px">`;
+    }
+    default:
+      return `<span style="color:var(--muted);font-size:10px;overflow:hidden;text-overflow:ellipsis">${_e(JSON.stringify(a))}</span>`;
+  }
+}
+
+function moveEditorStep(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= editorActions.length) return;
+  [editorActions[i], editorActions[j]] = [editorActions[j], editorActions[i]];
+  renderEditorActions();
+}
+
+function deleteEditorStep(i) {
+  editorActions.splice(i, 1);
+  renderEditorActions();
+}
+
+function addEditorStep() {
+  const type = document.getElementById('fed-add-type').value;
+  const defaults = {
+    click:          { action:'click', x:0.5, y:0.5 },
+    click_match:    { action:'click_match', match:'', click_target:'match_center' },
+    keypress:       { action:'keypress', key:'', duration:0.05 },
+    wait:           { action:'wait', duration:1.0 },
+    wait_for_match: { action:'wait_for_match', match:'', timeout:60 },
+    scroll:         { action:'scroll', dx:0, dy:3 },
+    break_if_match: { action:'break_if_match', match:'', invert:false, region_x:0, region_y:0, region_w:1, region_h:1 },
+    break_if_ocr:   { action:'break_if_ocr', operator:'>=', value:0, anchor:'', anchor_dx:0, anchor_dy:0, region_x:0, region_y:0, region_w:0.15, region_h:0.04 },
+    log_ocr:        { action:'log_ocr', label:'', anchor:'', anchor_dx:0, anchor_dy:0, region_x:0, region_y:0, region_w:0.15, region_h:0.04 },
+  };
+  editorActions.push({ ...(defaults[type] || { action: type }) });
+  renderEditorActions();
+  const body = document.getElementById('fed-body');
+  body.scrollTop = body.scrollHeight;
+}
+
+async function saveFlowEditor() {
+  if (!editorFlowName) return;
+  try {
+    const r = await fetch(`/api/flows/${encodeURIComponent(editorFlowName)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actions: editorActions }),
+    });
+    if (!r.ok) { alert((await r.json()).detail || 'Error saving flow'); return; }
+    delete flowStepsCache[editorFlowName];
+    closeFlowEditor();
+    await loadFlowsForEditor();
+  } catch (e) { alert('Network error: ' + e.message); }
+}
+
+// ── Pipeline accordion ─────────────────────────────────────────────────────────
+async function loadFlowSteps(name) {
+  if (flowStepsCache[name]) return flowStepsCache[name];
+  try {
+    const r = await fetch(`/api/flows/${encodeURIComponent(name)}`);
+    if (!r.ok) return [];
+    const d = await r.json();
+    flowStepsCache[name] = d.actions || [];
+    return flowStepsCache[name];
+  } catch { return []; }
+}
+
+async function toggleAccordion(i) {
+  accOpenState[i] = !accOpenState[i];
+  const arrow = document.getElementById(`acc-arrow-${i}`);
+  const body  = document.getElementById(`acc-body-${i}`);
+  if (!body) return;
+  if (accOpenState[i]) {
+    if (arrow) arrow.classList.add('open');
+    body.classList.add('open');
+    const name = pipelineSteps[i]?.flow_name;
+    if (name) {
+      const steps = await loadFlowSteps(name);
+      renderAccordionSteps(i, steps, -1);
+    }
+  } else {
+    if (arrow) arrow.classList.remove('open');
+    body.classList.remove('open');
+  }
+}
+
+function renderAccordionSteps(i, steps, currentIdx) {
+  const body = document.getElementById(`acc-body-${i}`);
+  if (!body) return;
+  if (!steps.length) {
+    body.innerHTML = '<span style="font-size:10px;color:#444;padding:2px 6px">No steps</span>';
+    return;
+  }
+  body.innerHTML = steps.map((a, si) => {
+    const icon = ACTION_ICONS[a.action] || '•';
+    const desc = actionSummary(a);
+    const cls  = si < currentIdx ? 'done' : si === currentIdx ? 'current' : '';
+    return `<div class="acc-step ${cls}">
+      <span class="acc-step-num">${si + 1}</span>
+      <span class="acc-step-icon">${icon}</span>
+      <span class="acc-step-desc">${a.action || '?'}${desc ? ': ' + desc : ''}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Template threshold editor ─────────────────────────────────────────────────
+// ── OCR farm stats ────────────────────────────────────────────────────────────
+function renderOcrStats(ocr) {
+  const wrap = document.getElementById('ocr-stats-wrap');
+  const list = document.getElementById('ocr-stats-list');
+  const keys = Object.keys(ocr);
+  wrap.style.display = keys.length ? '' : 'none';
+  if (!keys.length) return;
+  list.innerHTML = keys.map(label => {
+    const e = ocr[label];
+    return `<div style="background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:4px 8px;min-width:80px">
+      <div style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.5px">${_e(label)}</div>
+      <div style="font-size:14px;font-weight:700;color:var(--green)">${e.last ?? 0}</div>
+      <div style="font-size:9px;color:var(--muted)">total ${e.total ?? 0} · ×${e.count ?? 0}</div>
+    </div>`;
+  }).join('');
+}
+
+async function resetOcrStats() {
+  await fetch('/api/session/ocr', { method: 'DELETE' });
+  renderOcrStats({});
+}
+
+let thrTemplates = [];   // [{name, threshold, override, default}]
+
+async function openThrModal() {
+  document.getElementById('thr-modal').style.display = 'flex';
+  document.getElementById('thr-list').innerHTML = '<span class="empty">Loading…</span>';
+  document.getElementById('thr-modal-sub').textContent = '';
+  document.getElementById('thr-filter').value = '';
+  try {
+    const r = await fetch('/api/templates');
+    const d = await r.json();
+    thrTemplates = d.templates || [];
+    // derive global default from first non-teach non-override entry, or fallback label
+    const globalEntry = thrTemplates.find(t => !t.override && !t.name.startsWith('teach_'));
+    document.getElementById('thr-global-val').textContent = globalEntry
+      ? globalEntry.default.toFixed(2)
+      : thrTemplates[0]?.default?.toFixed(2) ?? '–';
+    document.getElementById('thr-modal-sub').textContent =
+      `${thrTemplates.length} template${thrTemplates.length !== 1 ? 's' : ''}`;
+    renderThrList();
+  } catch (e) {
+    document.getElementById('thr-list').innerHTML =
+      `<span class="empty" style="color:var(--red)">Error: ${e.message}</span>`;
+  }
+}
+
+function closeThrModal() {
+  document.getElementById('thr-modal').style.display = 'none';
+}
+
+function renderThrList() {
+  const filter = document.getElementById('thr-filter').value.toLowerCase();
+  const list   = document.getElementById('thr-list');
+  const shown  = filter ? thrTemplates.filter(t => t.name.toLowerCase().includes(filter)) : thrTemplates;
+  if (!shown.length) {
+    list.innerHTML = '<span class="empty">No templates match</span>';
+    return;
+  }
+  list.innerHTML = shown.map(t => {
+    const isOvr = t.override;
+    return `<div class="thr-row" id="thr-row-${t.name}">
+      <img class="thr-preview" src="/api/templates/${encodeURIComponent(t.name)}.png"
+           onerror="this.style.display='none'" alt="">
+      <span class="thr-name" title="${t.name}">${t.name}</span>
+      ${isOvr ? '<span class="thr-override-badge">custom</span>' : ''}
+      <span class="thr-default" title="Filename/global default">${t.default.toFixed(2)}</span>
+      <input class="thr-input${isOvr ? ' overridden' : ''}" id="thr-inp-${t.name}"
+             type="number" step="0.01" min="0.3" max="1.0"
+             value="${t.threshold.toFixed(2)}"
+             onchange="applyThrChange('${t.name}', parseFloat(this.value))"
+             title="Detection threshold (0.30–1.00)">
+      <input class="thr-slider" id="thr-sld-${t.name}" type="range"
+             step="0.01" min="0.3" max="1.0" value="${t.threshold.toFixed(2)}"
+             oninput="syncThrSlider('${t.name}', parseFloat(this.value))"
+             onchange="applyThrChange('${t.name}', parseFloat(this.value))">
+      ${isOvr
+        ? `<button class="btn-danger" style="padding:5px 10px;font-size:12px"
+                   onclick="resetThr('${t.name}')" title="Reset to default">↺ reset</button>`
+        : `<span style="width:72px"></span>`}
+    </div>`;
+  }).join('');
+}
+
+function syncThrSlider(name, val) {
+  const inp = document.getElementById(`thr-inp-${name}`);
+  if (inp) inp.value = val.toFixed(2);
+}
+
+async function applyThrChange(name, val) {
+  if (!Number.isFinite(val)) return;
+  val = Math.max(0.30, Math.min(1.00, val));
+  const inp = document.getElementById(`thr-inp-${name}`);
+  const sld = document.getElementById(`thr-sld-${name}`);
+  if (inp) inp.value = val.toFixed(2);
+  if (sld) sld.value = val.toFixed(2);
+  try {
+    const r = await fetch(`/api/templates/thresholds/${encodeURIComponent(name)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: val }),
+    });
+    if (!r.ok) { alert((await r.json()).detail || 'Error'); return; }
+    // Update local state
+    const t = thrTemplates.find(x => x.name === name);
+    if (t) { t.threshold = val; t.override = true; }
+    // Update badge without full re-render
+    if (inp) inp.classList.add('overridden');
+    const row = document.getElementById(`thr-row-${name}`);
+    if (row) {
+      const badge = row.querySelector('.thr-override-badge');
+      if (!badge) {
+        const span = document.createElement('span');
+        span.className = 'thr-override-badge';
+        span.textContent = 'custom';
+        inp.before(span);
+      }
+      // Show reset button if not already there
+      const resetBtn = row.querySelector('button.btn-danger');
+      if (!resetBtn) {
+        const placeholder = row.querySelector('span[style]');
+        if (placeholder) {
+          placeholder.outerHTML = `<button class="btn-danger" style="padding:5px 10px;font-size:12px"
+            onclick="resetThr('${name}')" title="Reset to default">↺ reset</button>`;
+        }
+      }
+    }
+  } catch (e) { alert('Network error: ' + e.message); }
+}
+
+async function resetThr(name) {
+  try {
+    const r = await fetch(`/api/templates/thresholds/${encodeURIComponent(name)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: null }),
+    });
+    if (!r.ok) { alert((await r.json()).detail || 'Error'); return; }
+    const t = thrTemplates.find(x => x.name === name);
+    if (t) { t.threshold = t.default; t.override = false; }
+    renderThrList();
+  } catch (e) { alert('Network error: ' + e.message); }
 }
 
 // ── State grid ────────────────────────────────────────────────────────────────
@@ -1304,6 +1940,8 @@ function renderFlowsList() {
     return `<div class="flow-item">
       <div class="flow-item-row">
         <span class="flow-item-name" title="${name}">${name}</span>
+        <button style="padding:2px 7px;font-size:9px;border-color:var(--purple);color:var(--purple)"
+                onclick="openFlowEditor('${name.replace(/'/g,"\\'")}')">✏ Edit</button>
         <button style="padding:2px 8px;font-size:9px;border-color:var(--accent);color:var(--accent)"
                 onclick="addFlowToPipeline('${name.replace(/'/g,"\\'")}')">＋ Pipeline</button>
         <button class="btn-danger" style="padding:2px 6px;font-size:9px"

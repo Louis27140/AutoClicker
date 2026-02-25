@@ -27,6 +27,8 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+import numpy as np
+
 from src.core.flow_runner import FlowRunner
 from src.services.action_planner import ActionPlanner
 from src.services.detector import TemplateMatch
@@ -76,6 +78,9 @@ class PipelineRunner:
         self._running: bool = False
         self._loop: bool = False
         self._load_flow: Callable[[str], dict[str, Any]] | None = None
+        # OCR stats accumulated across all flow iterations in this pipeline run.
+        # {label: {"last": float, "total": float, "count": int}}
+        self._session_ocr: dict[str, dict] = {}
 
     # ── Configuration ──────────────────────────────────────────────────────────
 
@@ -102,6 +107,7 @@ class PipelineRunner:
         self._repeat_done = 0
         self._running = True
         self._loop = loop
+        self._session_ocr = {}
         self._start_inner()
 
     def stop(self) -> None:
@@ -116,12 +122,18 @@ class PipelineRunner:
         matches: list[TemplateMatch],
         planner: ActionPlanner,
         frame_id: int,
+        *,
+        frame_bgr: np.ndarray | None = None,
     ) -> list[dict]:
         """Advance the pipeline by one frame; returns at most one action."""
         if not self._running:
             return []
 
-        actions = self._inner.tick(matches, planner, frame_id)
+        actions = self._inner.tick(
+            matches, planner, frame_id,
+            frame_bgr=frame_bgr,
+            on_ocr=self._on_ocr,
+        )
 
         # If the inner flow just finished naturally, advance the pipeline.
         if not self._inner.running:
@@ -134,6 +146,14 @@ class PipelineRunner:
     @property
     def running(self) -> bool:
         return self._running
+
+    @property
+    def session_ocr(self) -> dict[str, dict]:
+        """OCR stats accumulated since the pipeline was started.
+
+        Returns a shallow copy: {label: {last, total, count}}.
+        """
+        return dict(self._session_ocr)
 
     @property
     def current_step(self) -> dict[str, Any] | None:
@@ -184,6 +204,15 @@ class PipelineRunner:
 
     # ── Internal ───────────────────────────────────────────────────────────────
 
+    def _on_ocr(self, label: str, value: float) -> None:
+        """Accumulate a log_ocr reading into the session stats."""
+        entry = self._session_ocr.setdefault(label, {"last": 0.0, "total": 0.0, "count": 0})
+        entry["last"]  = value
+        entry["total"] += value
+        entry["count"] += 1
+        log.info("Session OCR '%s': last=%.3g total=%.3g count=%d",
+                 label, value, entry["total"], entry["count"])
+
     def _on_inner_done(self) -> None:
         """Called when the inner FlowRunner completes one full run."""
         if not self._running or not self._steps:
@@ -192,6 +221,16 @@ class PipelineRunner:
 
         self._repeat_done += 1
         current = self._steps[self._step_index]
+
+        # A break_if_match action inside the flow requested an early loop exit.
+        # Skip all remaining repeats and fall through to advancing the step.
+        if self._inner.loop_break_requested:
+            log.info(
+                "Pipeline step %d/%d '%s': loop break requested — skipping remaining %d repeat(s)",
+                self._step_index + 1, len(self._steps),
+                current.flow_name, current.repeat - self._repeat_done,
+            )
+            self._repeat_done = current.repeat   # force exhaustion
 
         if self._repeat_done < current.repeat:
             log.info(

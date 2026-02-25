@@ -47,6 +47,8 @@ class SharedState:
     pipeline_step_index: int = 0
     pipeline_step_count: int = 0
     pipeline_steps: list = field(default_factory=list)  # list of PipelineStepStatus dicts
+    # OCR stats from log_ocr actions: {label: {last, total, count}}
+    session_ocr: dict = field(default_factory=dict)
 
     # ── Live frame (JPEG with detection overlay) ──────────────────────────────
     annotated_frame: bytes | None = None
