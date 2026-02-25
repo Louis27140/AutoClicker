@@ -1,0 +1,149 @@
+{
+  "_comment": [
+    "Workflow MH Wilds — édite ce fichier puis clique 'Reload States' dans le dashboard.",
+    "Crée les templates PNG dans service/templates/ avec les noms indiqués ci-dessous.",
+    "",
+    "Actions disponibles dans tick_actions / entry_actions :",
+    "  {\"action\": \"keypress\",    \"key\": \"enter\",   \"duration\": 0.1}",
+    "  {\"action\": \"click_match\", \"match\": \"<nom_template>\"}",
+    "  {\"action\": \"click\",       \"x\": 0.5, \"y\": 0.5, \"duration\": 0.05}",
+    "  {\"action\": \"wait\",        \"duration\": 1.0}",
+    "  {\"action\": \"noop\"}",
+    "",
+    "Transitions : 'condition' = nom_template + '_detected'",
+    "  ex. template 'hub_icon.png' → condition 'hub_icon_detected'"
+  ],
+  "initial_state": "unknown",
+  "states": {
+    "unknown": {
+      "_comment": "État de départ — cherche un repère pour se localiser.",
+      "timeout": 600,
+      "max_iterations": 50000,
+      "transitions": [
+        {
+          "condition": "hub_icon_detected",
+          "next_state": "hub",
+          "priority": 10
+        },
+        {
+          "condition": "loading_bar_detected",
+          "next_state": "loading",
+          "priority": 1
+        }
+      ]
+    },
+    "hub": {
+      "_comment": "Dans le hub/village. Ouvre le menu ESC et cherche le bouton Repos.",
+      "timeout": 30,
+      "max_iterations": 1000,
+      "transitions": [
+        {
+          "condition": "rest_option_detected",
+          "next_state": "rest_menu",
+          "priority": 10
+        },
+        {
+          "condition": "loading_bar_detected",
+          "next_state": "loading",
+          "priority": 1
+        }
+      ],
+      "entry_actions": [
+        {
+          "action": "click_match",
+          "match": "teach_hub_004",
+          "button": "left",
+          "duration": 0.095
+        },
+        {
+          "action": "wait",
+          "duration": 4.737
+        },
+        {
+          "action": "click_match",
+          "match": "teach_hub_005",
+          "button": "left",
+          "duration": 0.125
+        },
+        {
+          "action": "wait",
+          "duration": 5.457
+        },
+        {
+          "action": "click_match",
+          "match": "teach_hub_006",
+          "button": "left",
+          "duration": 0.094
+        }
+      ],
+      "tick_actions": [
+        {
+          "action": "click_match",
+          "match": "rest_option"
+        }
+      ]
+    },
+    "rest_menu": {
+      "_comment": "Menu de repos ouvert — clique sur Confirmer.",
+      "timeout": 15,
+      "max_iterations": 300,
+      "transitions": [
+        {
+          "condition": "resting_screen_detected",
+          "next_state": "resting",
+          "priority": 10
+        },
+        {
+          "condition": "hub_icon_detected",
+          "next_state": "hub",
+          "priority": 1
+        }
+      ],
+      "tick_actions": [
+        {
+          "action": "click_match",
+          "match": "rest_confirm"
+        }
+      ]
+    },
+    "resting": {
+      "_comment": "Animation de repos en cours — attend le retour au hub.",
+      "timeout": 30,
+      "max_iterations": 2000,
+      "transitions": [
+        {
+          "condition": "hub_icon_detected",
+          "next_state": "hub",
+          "priority": 10
+        }
+      ],
+      "tick_actions": [
+        {
+          "action": "noop"
+        }
+      ]
+    },
+    "loading": {
+      "_comment": "Écran de chargement — attend.",
+      "timeout": 120,
+      "max_iterations": 5000,
+      "transitions": [
+        {
+          "condition": "hub_icon_detected",
+          "next_state": "hub",
+          "priority": 10
+        }
+      ],
+      "tick_actions": [
+        {
+          "action": "noop"
+        }
+      ]
+    },
+    "error": {
+      "_comment": "État d'erreur — auto-récupération vers 'unknown' après timeout secondes.",
+      "timeout": 30,
+      "max_iterations": 1000000000
+    }
+  }
+}
