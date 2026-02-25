@@ -15,9 +15,11 @@ Edit that file and click "Reload States" — no container restart needed.
 from __future__ import annotations
 
 import asyncio
+import functools
 import logging
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import cv2
@@ -51,6 +53,11 @@ def _configure_logging() -> None:
     logging.basicConfig(level=settings.log_level.upper(), format=fmt, stream=sys.stdout)
 
 log = logging.getLogger("mhwilds.service")
+
+# Single-threaded executor so OCR (blocking ONNX inference) never blocks the
+# asyncio event loop.  max_workers=1 preserves the sequential single-task
+# guarantee required by OcrReader.
+_OCR_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ocr")
 
 # ── States path ────────────────────────────────────────────────────────────────
 
@@ -132,6 +139,7 @@ async def main() -> None:
             }
             for s in ps.steps
         ]
+        shared.session_ocr = pipeline_runner.session_ocr
 
     def _get_teach_crop_config() -> dict:
         cfg = flow_author.get_crop_config()
@@ -223,6 +231,14 @@ async def main() -> None:
                         m = detector.detect_one(frame_bgr, match_name)
                         if m is not None:
                             loc_det = [m]
+
+                    elif action_name in ("log_ocr", "break_if_ocr"):
+                        # Detect the anchor template if the step uses one.
+                        anchor = str(step.get("anchor", "")).strip()
+                        if anchor:
+                            m = detector.detect_one(frame_bgr, anchor)
+                            if m is not None:
+                                loc_det = [m]
             else:
                 bool_det = detector.detect_all(frame_bgr)
                 loc_det = detector.detect_with_locations(frame_bgr)
@@ -256,7 +272,20 @@ async def main() -> None:
 
             # ⑤ Pipeline replay mode takes priority over FSM.
             if pipeline_runner.running:
-                actions = pipeline_runner.tick(loc_det, planner, frame_id)
+                _cur = pipeline_runner.current_step
+                _action = str(_cur.get("action", "")) if isinstance(_cur, dict) else ""
+                if _action in ("log_ocr", "break_if_ocr"):
+                    # OCR (ONNX inference) is CPU-blocking — run in dedicated thread
+                    # to keep the asyncio event loop free for incoming frames and UI.
+                    _tick_fn = functools.partial(
+                        pipeline_runner.tick, loc_det, planner, frame_id,
+                        frame_bgr=frame_bgr,
+                    )
+                    actions = await asyncio.get_running_loop().run_in_executor(
+                        _OCR_EXECUTOR, _tick_fn
+                    )
+                else:
+                    actions = pipeline_runner.tick(loc_det, planner, frame_id, frame_bgr=frame_bgr)
                 _sync_pipeline_status()
 
                 if shared.flow_name:
@@ -465,7 +494,12 @@ async def main() -> None:
         flow_run_stop       = _flow_run_stop,
         pipeline_run_start  = _pipeline_run_start,
         list_flows          = flow_author.list_flows,
+        get_flow            = flow_author.load_flow,
+        save_flow           = flow_author.save_flow,
         delete_flow         = flow_author.delete_flow,
+        list_templates      = detector.list_templates,
+        get_thresholds      = detector.get_thresholds,
+        set_threshold       = detector.set_threshold,
         get_teach_crop_config = _get_teach_crop_config,
         set_teach_crop_config = _set_teach_crop_config,
     )

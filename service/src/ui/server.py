@@ -41,6 +41,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 
+class FlowSaveBody(BaseModel):
+    actions: list[dict]
+
+
+class ThresholdBody(BaseModel):
+    value: float | None = None   # None = reset to default
+
+
 class PipelineStepBody(BaseModel):
     flow_name: str
     repeat: int = 1
@@ -159,7 +167,12 @@ def create_app(
     flow_run_stop:    Callable[[], Awaitable[dict]] | None = None,
     pipeline_run_start: Callable[..., Awaitable[dict]] | None = None,
     list_flows:       Callable[[], list[dict]] | None = None,
+    get_flow:         Callable[[str], dict] | None = None,
+    save_flow:        Callable[[str, list], None] | None = None,
     delete_flow:      Callable[[str], None] | None = None,
+    list_templates:        Callable[[], list[dict]] | None = None,
+    get_thresholds:        Callable[[], dict] | None = None,
+    set_threshold:         Callable[[str, float | None], None] | None = None,
     get_teach_crop_config: Callable[[], dict] | None = None,
     set_teach_crop_config: Callable[..., dict] | None = None,
 ) -> FastAPI:
@@ -243,6 +256,7 @@ def create_app(
             "pipeline_step_index":  shared.pipeline_step_index,
             "pipeline_step_count":  shared.pipeline_step_count,
             "pipeline_steps":       list(shared.pipeline_steps),
+            "session_ocr":          dict(shared.session_ocr),
             "fps":                round(shared.fps, 1),
             "frames_received":    shared.frames_received,
             "actions_sent":       shared.actions_sent,
@@ -272,6 +286,32 @@ def create_app(
     async def get_flows():
         return {"flows": list_flows() if list_flows else []}
 
+    @app.get("/api/flows/{flow_name}")
+    async def get_flow_detail(flow_name: str):
+        if get_flow is None:
+            raise HTTPException(501, "get_flow not configured")
+        try:
+            return get_flow(flow_name.strip())
+        except FileNotFoundError:
+            raise HTTPException(404, f"Flow not found: {flow_name!r}")
+        except Exception as exc:
+            log.error("Flow load failed: %s", exc)
+            raise HTTPException(500, str(exc))
+
+    @app.put("/api/flows/{flow_name}")
+    async def save_flow_detail(flow_name: str, body: FlowSaveBody):
+        if save_flow is None:
+            raise HTTPException(501, "save_flow not configured")
+        try:
+            save_flow(flow_name.strip(), body.actions)
+            log.info("Flow saved via UI: %s (%d actions)", flow_name, len(body.actions))
+            return {"ok": True}
+        except FileNotFoundError:
+            raise HTTPException(404, f"Flow not found: {flow_name!r}")
+        except Exception as exc:
+            log.error("Flow save failed: %s", exc)
+            raise HTTPException(500, str(exc))
+
     @app.delete("/api/flows/{flow_name}")
     async def del_flow(flow_name: str):
         if delete_flow is None:
@@ -293,6 +333,37 @@ def create_app(
         cfg = get_teach_crop_config()
         shared.teach_crop_config = dict(cfg)
         return {"ok": True, "crop": cfg}
+
+    @app.get("/api/templates")
+    async def get_template_list():
+        return {"templates": list_templates() if list_templates else []}
+
+    @app.get("/api/templates/thresholds")
+    async def get_all_thresholds():
+        return {"thresholds": get_thresholds() if get_thresholds else {}}
+
+    @app.put("/api/templates/thresholds/{template_name}")
+    async def set_template_threshold(template_name: str, body: ThresholdBody):
+        if set_threshold is None:
+            raise HTTPException(501, "set_threshold not configured")
+        try:
+            set_threshold(template_name.strip(), body.value)
+            log.info("Threshold set via UI: %s → %s", template_name, body.value)
+            return {"ok": True}
+        except Exception as exc:
+            log.error("Set threshold failed: %s", exc)
+            raise HTTPException(500, str(exc))
+
+    @app.get("/api/session/ocr")
+    async def get_session_ocr():
+        """Return OCR stats accumulated by log_ocr actions in the current pipeline run."""
+        return {"session_ocr": dict(shared.session_ocr)}
+
+    @app.delete("/api/session/ocr")
+    async def reset_session_ocr():
+        """Clear the OCR stats for the current session."""
+        shared.session_ocr = {}
+        return {"ok": True}
 
     @app.get("/api/templates/{template_name}.png")
     async def get_template_png(template_name: str):

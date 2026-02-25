@@ -2,8 +2,8 @@
   "name": "rest",
   "slug": "rest",
   "version": 1,
-  "saved_at": 1772042490.579,
-  "action_count": 15,
+  "saved_at": 1772055030.022,
+  "action_count": 9,
   "actions": [
     {
       "action": "keypress",
@@ -20,10 +20,6 @@
       "duration": 0.078
     },
     {
-      "action": "wait",
-      "duration": 4.61
-    },
-    {
       "action": "click_match",
       "match": "teach_rest_000",
       "button": "left",
@@ -33,10 +29,6 @@
       "y": 0.5729,
       "offset_x": 0.5,
       "offset_y": 0.5
-    },
-    {
-      "action": "wait",
-      "duration": 2.523
     },
     {
       "action": "click_match",
@@ -50,10 +42,6 @@
       "offset_y": 0.5
     },
     {
-      "action": "wait",
-      "duration": 1.628
-    },
-    {
       "action": "click_match",
       "match": "teach_rest_002",
       "button": "left",
@@ -63,10 +51,6 @@
       "y": 0.3125,
       "offset_x": 0.5,
       "offset_y": 0.5
-    },
-    {
-      "action": "wait",
-      "duration": 2.694
     },
     {
       "action": "click_match",
@@ -80,10 +64,6 @@
       "offset_y": 0.5
     },
     {
-      "action": "wait",
-      "duration": 1.319
-    },
-    {
       "action": "click_match",
       "match": "teach_rest_004",
       "button": "left",
@@ -93,10 +73,6 @@
       "y": 0.3854,
       "offset_x": 0.4971,
       "offset_y": 0.5029
-    },
-    {
-      "action": "wait",
-      "duration": 1.252
     },
     {
       "action": "click_match",

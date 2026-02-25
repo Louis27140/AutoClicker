@@ -112,6 +112,17 @@ class FlowAuthor(Teacher):
             raise ValueError("Invalid flow file: 'actions' must be a list")
         return raw
 
+    def save_flow(self, flow_name: str, actions: list[dict]) -> None:
+        """Save (overwrite) an existing flow's action list."""
+        path = self._flow_path(flow_name)
+        if not path.exists():
+            raise FileNotFoundError(f"Flow not found: {flow_name!r}")
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        raw["actions"] = actions
+        raw["action_count"] = len(actions)
+        raw["saved_at"] = round(time.time(), 3)
+        path.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
     def delete_flow(self, flow_name: str) -> None:
         """Remove a saved flow file from disk."""
         path = self._flow_path(flow_name)

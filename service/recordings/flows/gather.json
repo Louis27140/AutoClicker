@@ -2,8 +2,8 @@
   "name": "gather",
   "slug": "gather",
   "version": 1,
-  "saved_at": 1772045208.302,
-  "action_count": 25,
+  "saved_at": 1772050821.31,
+  "action_count": 18,
   "actions": [
     {
       "action": "keypress",
@@ -30,7 +30,7 @@
     },
     {
       "action": "wait",
-      "duration": 1.052
+      "duration": 0.1
     },
     {
       "action": "keypress",
@@ -53,10 +53,6 @@
       "offset_y": 0.5
     },
     {
-      "action": "wait",
-      "duration": 1.753
-    },
-    {
       "action": "click_match",
       "match": "teach_gather_001",
       "button": "left",
@@ -68,17 +64,9 @@
       "offset_y": 0.4729
     },
     {
-      "action": "wait",
-      "duration": 2.549
-    },
-    {
       "action": "keypress",
       "key": "g",
       "duration": 0.124
-    },
-    {
-      "action": "wait",
-      "duration": 3.306
     },
     {
       "action": "click_match",
@@ -92,17 +80,9 @@
       "offset_y": 0.4971
     },
     {
-      "action": "wait",
-      "duration": 1.659
-    },
-    {
       "action": "keypress",
       "key": "escape",
       "duration": 0.093
-    },
-    {
-      "action": "wait",
-      "duration": 0.636
     },
     {
       "action": "keypress",
@@ -110,17 +90,9 @@
       "duration": 0.139
     },
     {
-      "action": "wait",
-      "duration": 1.426
-    },
-    {
       "action": "keypress",
       "key": "s",
       "duration": 0.744
-    },
-    {
-      "action": "wait",
-      "duration": 1.507
     },
     {
       "action": "keypress",
@@ -129,7 +101,7 @@
     },
     {
       "action": "wait",
-      "duration": 2.471
+      "duration": 0.2
     },
     {
       "action": "keypress",

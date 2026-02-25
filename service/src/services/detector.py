@@ -31,6 +31,7 @@ Add a separate OcrDetector class:
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from dataclasses import dataclass
@@ -42,6 +43,7 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 _THRESHOLD_RE = re.compile(r"_t(\d{2,3})$")   # suffix _t80 → 0.80, _t100 → 1.00
+_THRESHOLDS_FILE = "thresholds.json"          # stored alongside the template PNGs
 
 
 @dataclass(frozen=True)
@@ -76,12 +78,45 @@ class TemplateDetector:
         self._dir       = template_dir
         self._threshold = global_threshold
         self._cache: dict[str, tuple[np.ndarray, float]] = {}   # name → (template_gray, threshold)
+        self._overrides: dict[str, float] = {}                   # name → user-set threshold
+        self._thresholds_path = self._dir / _THRESHOLDS_FILE
+        self._load_overrides()
         self.reload_templates()
 
     # ── Public API ─────────────────────────────────────────────────────────────
 
+    def list_templates(self) -> list[dict]:
+        """Return per-template info: name, effective threshold, override flag, default."""
+        out = []
+        for name, (_, thr) in sorted(self._cache.items()):
+            base = self._base_threshold(name)
+            out.append({
+                "name":     name,
+                "threshold": thr,
+                "override": name in self._overrides,
+                "default":  base,
+            })
+        return out
+
+    def get_thresholds(self) -> dict[str, float]:
+        """Return only the user overrides dict."""
+        return dict(self._overrides)
+
+    def set_threshold(self, name: str, value: float | None) -> None:
+        """Set or clear a per-template threshold override and persist to disk."""
+        if value is None:
+            self._overrides.pop(name, None)
+        else:
+            self._overrides[name] = float(value)
+        # Rebuild effective threshold in cache
+        if name in self._cache:
+            img, _ = self._cache[name]
+            self._cache[name] = (img, self._effective_threshold(name))
+        self._save_overrides()
+
     def reload_templates(self) -> None:
         """Re-scan template directory and refresh cache."""
+        self._load_overrides()
         self._cache.clear()
         if not self._dir.exists():
             log.warning("Template directory not found: %s", self._dir)
@@ -94,10 +129,9 @@ class TemplateDetector:
                 log.warning("Could not load template: %s", path)
                 continue
 
-            stem      = path.stem
-            threshold = self._parse_threshold(stem)
-            name      = _THRESHOLD_RE.sub("", stem)   # strip _t<nn> suffix
-            self._cache[name] = (img, threshold)
+            stem = path.stem
+            name = _THRESHOLD_RE.sub("", stem)   # strip _t<nn> suffix
+            self._cache[name] = (img, self._effective_threshold(name, stem))
             loaded += 1
 
         log.info("Loaded %d template(s) from %s", loaded, self._dir)
@@ -383,15 +417,45 @@ class TemplateDetector:
             return (x1 + m[0], y1 + m[1], m[2])
         return None
 
-    def _parse_threshold(self, stem: str) -> float:
-        m = _THRESHOLD_RE.search(stem)
+    def _load_overrides(self) -> None:
+        try:
+            raw = json.loads(self._thresholds_path.read_text(encoding="utf-8"))
+            self._overrides = {k: float(v) for k, v in raw.items() if isinstance(v, (int, float))}
+        except FileNotFoundError:
+            pass
+        except Exception as exc:
+            log.warning("Could not load thresholds.json: %s", exc)
+
+    def _save_overrides(self) -> None:
+        try:
+            self._thresholds_path.parent.mkdir(parents=True, exist_ok=True)
+            self._thresholds_path.write_text(
+                json.dumps(self._overrides, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+        except Exception as exc:
+            log.error("Could not save thresholds.json: %s", exc)
+
+    def _base_threshold(self, name: str, stem: str | None = None) -> float:
+        """Threshold from filename convention and global default (no override)."""
+        s = stem if stem is not None else name
+        m = _THRESHOLD_RE.search(s)
         if m:
             return int(m.group(1)) / 100.0
-        if stem.startswith("teach_"):
-            # Auto-generated click templates are often noisier / more volatile than
-            # hand-crafted UI icons, so use a slightly more permissive default.
+        if name.startswith("teach_"):
             return min(self._threshold, 0.72)
         return self._threshold
+
+    def _effective_threshold(self, name: str, stem: str | None = None) -> float:
+        """Override takes priority; fallback to filename/global convention."""
+        if name in self._overrides:
+            return self._overrides[name]
+        return self._base_threshold(name, stem)
+
+    def _parse_threshold(self, stem: str) -> float:
+        """Legacy helper — prefer _effective_threshold for new call sites."""
+        name = _THRESHOLD_RE.sub("", stem)
+        return self._effective_threshold(name, stem)
 
 
 def _clamp01(v: float) -> float:
