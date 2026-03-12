@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace MHWilds.Agent.Input;
+namespace AutoClicker.Agent.Input;
 
 /// <summary>
 /// Blocks automation when the configured target window is not the foreground window.

@@ -1,4 +1,4 @@
-namespace MHWilds.Agent.Capture;
+namespace AutoClicker.Agent.Capture;
 
 /// <summary>
 /// Common interface for all capture backends (full-monitor or window-specific).
