@@ -1,11 +1,12 @@
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.IO;
 using System.Runtime.InteropServices;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace MHWilds.Agent.Capture;
+namespace AutoClicker.Agent.Capture;
 
 /// <summary>
 /// Screen capture using the DXGI Desktop Duplication API.
@@ -29,11 +30,8 @@ public sealed class DxCapture : ICapture
 
     public int Width      { get; }
     public int Height     { get; }
-
-    // Full-monitor capture: origin is always (0,0) on the primary monitor.
-    // For secondary monitors, set monitorLeft/Top manually if needed.
-    public int ScreenLeft => 0;
-    public int ScreenTop  => 0;
+    public int ScreenLeft { get; }
+    public int ScreenTop  { get; }
 
     // ── Construction ───────────────────────────────────────────────────────────
 
@@ -59,8 +57,10 @@ public sealed class DxCapture : ICapture
         using var output1 = output.QueryInterface<IDXGIOutput1>();
 
         var desc = output.Description;
-        Width  = desc.DesktopCoordinates.Right  - desc.DesktopCoordinates.Left;
-        Height = desc.DesktopCoordinates.Bottom - desc.DesktopCoordinates.Top;
+        Width      = desc.DesktopCoordinates.Right  - desc.DesktopCoordinates.Left;
+        Height     = desc.DesktopCoordinates.Bottom - desc.DesktopCoordinates.Top;
+        ScreenLeft = desc.DesktopCoordinates.Left;
+        ScreenTop  = desc.DesktopCoordinates.Top;
 
         _dup     = output1.DuplicateOutput(_device);
         _staging = CreateStagingTexture(Width, Height);

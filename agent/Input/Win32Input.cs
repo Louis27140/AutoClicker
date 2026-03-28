@@ -1,60 +1,60 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-namespace MHWilds.Agent.Input;
+namespace AutoClicker.Agent.Input;
 
 /// <summary>
 /// Sends mouse and keyboard events via the Win32 SendInput API.
 ///
-/// Mouse coordinates received from the service are *normalised* [0.0–1.0]
-/// relative to the captured monitor.  They are converted here to absolute
-/// virtual-desktop coordinates (0–65535) so SendInput can target the right pixel.
+/// Mouse coordinates received from the service are *normalised* [0.0-1.0]
+/// relative to the captured monitor. They are converted to screen-pixel
+/// coordinates and applied with SetCursorPos before button/wheel input.
 ///
 /// Thread-safe: SendInput is synchronous and can be called from any thread.
 /// </summary>
 public sealed class Win32Input
 {
-    private readonly int _monitorLeft;
-    private readonly int _monitorTop;
-    private readonly int _monitorWidth;
-    private readonly int _monitorHeight;
+    // Live region provider: called on every click so moves/resizes are always current.
+    private readonly Func<(int Left, int Top, int Width, int Height)> _region;
     private readonly int _moveToClickDelayMs;
+    private readonly int _minClickHoldMs;
+    private readonly int _minKeyHoldMs;
+    private readonly int _offsetX;
+    private readonly int _offsetY;
 
-    // Full virtual desktop dimensions — needed for MOUSEEVENTF_ABSOLUTE mapping.
-    private static readonly int VDesktopWidth  = GetSystemMetrics(SM_CXVIRTUALSCREEN);
-    private static readonly int VDesktopHeight = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-    private static readonly int VDesktopLeft   = GetSystemMetrics(SM_XVIRTUALSCREEN);
-    private static readonly int VDesktopTop    = GetSystemMetrics(SM_YVIRTUALSCREEN);
-
-    /// <param name="monitorLeft">Pixel X of the captured monitor's top-left corner in the virtual desktop.</param>
-    /// <param name="monitorTop">Pixel Y of the captured monitor's top-left corner in the virtual desktop.</param>
-    /// <param name="monitorWidth">Pixel width of the captured monitor.</param>
-    /// <param name="monitorHeight">Pixel height of the captured monitor.</param>
+    /// <param name="regionProvider">
+    /// Called on every click to get the current capture bounds (Left, Top, Width, Height)
+    /// in virtual-desktop physical pixels.  Using a live provider means window moves
+    /// and resizes are always reflected without recreating Win32Input.
+    /// </param>
     public Win32Input(
-        int monitorLeft,
-        int monitorTop,
-        int monitorWidth,
-        int monitorHeight,
-        int moveToClickDelayMs = 0)
+        Func<(int Left, int Top, int Width, int Height)> regionProvider,
+        int moveToClickDelayMs = 0,
+        int minClickHoldMs = 50,
+        int minKeyHoldMs = 50,
+        int offsetX = 0,
+        int offsetY = 0)
     {
-        _monitorLeft   = monitorLeft;
-        _monitorTop    = monitorTop;
-        _monitorWidth  = monitorWidth;
-        _monitorHeight = monitorHeight;
+        _region = regionProvider;
         _moveToClickDelayMs = Math.Clamp(moveToClickDelayMs, 0, 250);
+        _minClickHoldMs = Math.Clamp(minClickHoldMs, 0, 500);
+        _minKeyHoldMs = Math.Clamp(minKeyHoldMs, 0, 500);
+        _offsetX = Math.Clamp(offsetX, -500, 500);
+        _offsetY = Math.Clamp(offsetY, -500, 500);
     }
 
-    // ── Public API ─────────────────────────────────────────────────────────────
+    // -- Public API -------------------------------------------------------------
 
     /// <summary>Move mouse to normalised position without clicking.</summary>
     public void MoveMouse(double normX, double normY) =>
-        SendMouseMove(ToAbsX(normX), ToAbsY(normY));
+        MoveMouseToScreen(ToScreenX(normX), ToScreenY(normY));
 
     /// <summary>Click at normalised position. button: "left" | "right" | "middle".</summary>
     public void Click(double normX, double normY, string button = "left", double holdSec = 0.05)
     {
-        int absX = ToAbsX(normX);
-        int absY = ToAbsY(normY);
-        SendMouseMove(absX, absY);
+        int x = ToScreenX(normX);
+        int y = ToScreenY(normY);
+        MoveMouseToScreen(x, y);
         if (_moveToClickDelayMs > 0)
             Thread.Sleep(_moveToClickDelayMs);
 
@@ -65,15 +65,16 @@ public sealed class Win32Input
             _        => (MOUSEEVENTF_LEFTDOWN,   MOUSEEVENTF_LEFTUP),
         };
 
-        SendMouseButton(absX, absY, down);
-        if (holdSec > 0) Thread.Sleep(TimeSpan.FromSeconds(holdSec));
-        SendMouseButton(absX, absY, up);
+        SendMouseButton(down);
+        var hold = Math.Max(holdSec, _minClickHoldMs / 1000.0);
+        if (hold > 0) Thread.Sleep(TimeSpan.FromSeconds(hold));
+        SendMouseButton(up);
     }
 
     /// <summary>Scroll wheel. delta > 0 = up/forward, delta < 0 = down/back.</summary>
     public void Scroll(double normX, double normY, int delta)
     {
-        SendMouseMove(ToAbsX(normX), ToAbsY(normY));
+        MoveMouseToScreen(ToScreenX(normX), ToScreenY(normY));
         SendMouseWheel(delta);
     }
 
@@ -82,7 +83,8 @@ public sealed class Win32Input
     {
         ushort vk = ResolveVKey(key);
         SendKey(vk, down: true);
-        if (holdSec > 0) Thread.Sleep(TimeSpan.FromSeconds(holdSec));
+        var hold = Math.Max(holdSec, _minKeyHoldMs / 1000.0);
+        if (hold > 0) Thread.Sleep(TimeSpan.FromSeconds(hold));
         SendKey(vk, down: false);
     }
 
@@ -96,32 +98,43 @@ public sealed class Win32Input
     public static bool IsKeyDown(int vKey) =>
         (GetAsyncKeyState(vKey) & 0x8000) != 0;
 
-    // ── Coordinate helpers ─────────────────────────────────────────────────────
+    // -- Coordinate helpers -----------------------------------------------------
 
-    private int ToAbsX(double normX)
+    private int ToScreenX(double normX)
     {
-        double pixelX = _monitorLeft + normX * _monitorWidth - VDesktopLeft;
-        return (int)(pixelX / VDesktopWidth * 65535.0);
+        var (left, _, width, _) = _region();
+        if (width <= 0)
+            return 0;
+
+        double clamped = Math.Clamp(normX, 0.0, 1.0);
+        return left + (int)Math.Round(clamped * Math.Max(0, width - 1)) + _offsetX;
     }
 
-    private int ToAbsY(double normY)
+    private int ToScreenY(double normY)
     {
-        double pixelY = _monitorTop + normY * _monitorHeight - VDesktopTop;
-        return (int)(pixelY / VDesktopHeight * 65535.0);
+        var (_, top, _, height) = _region();
+        if (height <= 0)
+            return 0;
+
+        double clamped = Math.Clamp(normY, 0.0, 1.0);
+        return top + (int)Math.Round(clamped * Math.Max(0, height - 1)) + _offsetY;
     }
 
-    // ── SendInput wrappers ─────────────────────────────────────────────────────
+    // -- SendInput wrappers -----------------------------------------------------
 
-    private static void SendMouseMove(int absX, int absY)
+    private static void MoveMouseToScreen(int x, int y)
     {
-        var input = MouseInput(absX, absY, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK);
-        SendInput(1, [input], Marshal.SizeOf<INPUT>());
+        if (SetCursorPos(x, y))
+            return;
+
+        int err = Marshal.GetLastWin32Error();
+        throw new Win32Exception(err, $"SetCursorPos failed (error {err}).");
     }
 
-    private static void SendMouseButton(int absX, int absY, uint flags)
+    private static void SendMouseButton(uint flags)
     {
-        var input = MouseInput(absX, absY, flags | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK);
-        SendInput(1, [input], Marshal.SizeOf<INPUT>());
+        var input = MouseInput(0, 0, flags);
+        SendInputOrThrow(input);
     }
 
     private static void SendMouseWheel(int delta)
@@ -134,7 +147,7 @@ public sealed class Win32Input
                 mi = new MOUSEINPUT { dwFlags = MOUSEEVENTF_WHEEL, mouseData = (uint)(delta * WHEEL_DELTA) }
             }
         };
-        SendInput(1, [input], Marshal.SizeOf<INPUT>());
+        SendInputOrThrow(input);
     }
 
     private static void SendKey(ushort vk, bool down)
@@ -163,7 +176,7 @@ public sealed class Win32Input
                 }
             }
         };
-        SendInput(1, [input], Marshal.SizeOf<INPUT>());
+        SendInputOrThrow(input);
     }
 
     private static INPUT MouseInput(int x, int y, uint flags) => new()
@@ -175,7 +188,16 @@ public sealed class Win32Input
         }
     };
 
-    // ── VKey resolution ────────────────────────────────────────────────────────
+    private static void SendInputOrThrow(INPUT input)
+    {
+        uint sent = SendInput(1, [input], Marshal.SizeOf<INPUT>());
+        if (sent == 1) return;
+
+        int err = Marshal.GetLastWin32Error();
+        throw new Win32Exception(err, $"SendInput failed (error {err}).");
+    }
+
+    // -- VKey resolution --------------------------------------------------------
 
     private static readonly Dictionary<string, ushort> NamedKeys = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -217,7 +239,7 @@ public sealed class Win32Input
         throw new ArgumentException($"Unknown key: '{key}'");
     }
 
-    // ── P/Invoke ───────────────────────────────────────────────────────────────
+    // -- P/Invoke ---------------------------------------------------------------
 
     private const int  INPUT_MOUSE    = 0;
     private const int  INPUT_KEYBOARD = 1;
@@ -229,21 +251,15 @@ public sealed class Win32Input
     private const uint MOUSEEVENTF_MIDDLEDOWN  = 0x0020;
     private const uint MOUSEEVENTF_MIDDLEUP    = 0x0040;
     private const uint MOUSEEVENTF_WHEEL       = 0x0800;
-    private const uint MOUSEEVENTF_ABSOLUTE    = 0x8000;
-    private const uint MOUSEEVENTF_VIRTUALDESK = 0x4000;
     private const int  KEYEVENTF_KEYUP         = 0x0002;
     private const int  KEYEVENTF_SCANCODE      = 0x0008;
     private const int  KEYEVENTF_EXTENDEDKEY   = 0x0001;
     private const int  WHEEL_DELTA             = 120;
     private const uint MAPVK_VK_TO_VSC         = 0;
-    private const int  SM_CXVIRTUALSCREEN      = 78;
-    private const int  SM_CYVIRTUALSCREEN      = 79;
-    private const int  SM_XVIRTUALSCREEN       = 76;
-    private const int  SM_YVIRTUALSCREEN       = 77;
 
-    [DllImport("user32.dll")] private static extern uint  SendInput(uint n, INPUT[] inputs, int size);
+    [DllImport("user32.dll", SetLastError = true)] private static extern uint  SendInput(uint n, INPUT[] inputs, int size);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool   SetCursorPos(int X, int Y);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
-    [DllImport("user32.dll")] private static extern int   GetSystemMetrics(int index);
     [DllImport("user32.dll")] private static extern short VkKeyScan(char ch);
     [DllImport("user32.dll")] private static extern uint  MapVirtualKey(uint uCode, uint uMapType);
 
