@@ -1,0 +1,86 @@
+<Window x:Class="AutoClicker.Agent.UI.OcrRegionPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Pick OCR Region"
+        Width="1000"
+        Height="720"
+        MinWidth="720"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip">
+    <DockPanel Margin="10">
+
+        <!-- Top bar: all controls in one StackPanel so the image (last child) fills the rest -->
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+
+            <!-- Row 1: Zoom + Fit | Use region + Cancel -->
+            <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="170"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Zoom" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <Slider Grid.Column="1"
+                        x:Name="ZoomSlider"
+                        Minimum="0.2" Maximum="2.5"
+                        TickFrequency="0.1" SmallChange="0.05" LargeChange="0.2"
+                        Value="1.0"
+                        VerticalAlignment="Center"
+                        ValueChanged="ZoomSlider_ValueChanged"/>
+                <Button Grid.Column="2" Content="Fit" Width="50" Margin="6,0,0,0"
+                        Click="FitZoom_Click"/>
+                <!-- spacer via * column -->
+                <Button Grid.Column="4"
+                        x:Name="SelectButton"
+                        Content="Use region"
+                        Width="100" Margin="0,0,6,0"
+                        IsEnabled="False" IsDefault="True"
+                        Click="Select_Click"/>
+                <Button Grid.Column="5"
+                        Content="Cancel"
+                        Width="90"
+                        Click="Cancel_Click"/>
+            </Grid>
+
+            <!-- Row 2: hint + live selection info -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="HintText"
+                           Text="Drag on the image to select the OCR region."
+                           Opacity="0.7" Margin="0,0,12,0"/>
+                <TextBlock x:Name="SelectionInfo" Grid.Column="1"
+                           Text="No selection"
+                           Opacity="0.9" FontWeight="SemiBold"/>
+            </Grid>
+        </StackPanel>
+
+        <!-- Image viewer — LAST CHILD → fills all remaining space -->
+        <Border BorderBrush="#666" BorderThickness="1" CornerRadius="4">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto"
+                          Background="#101010"
+                          x:Name="ImageScrollViewer"
+                          PreviewMouseWheel="ImageScrollViewer_PreviewMouseWheel">
+                <Canvas x:Name="CanvasRoot"
+                        Background="#101010"
+                        MouseLeftButtonDown="CanvasRoot_MouseLeftButtonDown"
+                        MouseMove="CanvasRoot_MouseMove"
+                        MouseLeftButtonUp="CanvasRoot_MouseLeftButtonUp">
+                    <Image x:Name="FrameImage" Stretch="None"/>
+                    <Rectangle x:Name="SelectionRect"
+                               Stroke="#F59E0B" StrokeThickness="2"
+                               Fill="#55F59E0B"
+                               Visibility="Collapsed"/>
+                </Canvas>
+            </ScrollViewer>
+        </Border>
+
+    </DockPanel>
+</Window>
