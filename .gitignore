@@ -6,18 +6,10 @@ agent/.env
 agent/bin/
 agent/obj/
 
-# Python cache
-__pycache__/
-*.py[cod]
-*.pyo
-
 # Logs
-service/logs/*.log
+*.log
 
 # IDE
 .vscode/
 .idea/
 *.user
-
-# Docker
-*.tar
