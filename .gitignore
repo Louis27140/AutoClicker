@@ -3,8 +3,9 @@
 agent/.env
 
 # Build output
-agent/bin/
-agent/obj/
+**/bin/
+**/obj/
+_tmp_build/
 
 # Logs
 *.log
